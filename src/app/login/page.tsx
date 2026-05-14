@@ -1,0 +1,155 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { motion } from 'framer-motion'
+import { Facebook, Instagram, Twitter } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import Swal from 'sweetalert2'
+
+export default function LoginPage() {
+  const router = useRouter()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error de Autenticación',
+        text: error.message
+      })
+      setLoading(false)
+    } else {
+      Swal.fire({
+        icon: 'success',
+        title: '¡Bienvenido!',
+        text: 'Redirigiendo al panel...',
+        timer: 1500,
+        showConfirmButton: false
+      }).then(() => {
+        router.push('/admin')
+      })
+    }
+  }
+
+  return (
+    <div className="bg-surface font-body text-on-surface antialiased min-h-screen flex items-center justify-center overflow-hidden">
+      {/* Background Layer */}
+      <div className="fixed inset-0 z-0">
+        <div className="absolute inset-0 bg-surface"></div>
+        <div 
+          className="absolute inset-0 opacity-10 bg-cover bg-center" 
+          style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuDHdfoWSCMXefLQ8mqxOGJTElR5TH4uJJhYmbHxlTKOEKOAu1KwS3Jfx6s-E8SB7Z208y1EmqG52aqQ5M9ntKWSziHlfpGdBdT1eefDGTmwHMe6ovFO9-IooYHP9vniXfsl6yBf5CWreb7RNoE0MQBO9kWaBcK9ApGGVhgsW5dyFQS7p86a2dXFOKk0k_goVmO48mwP-BUk_f837jg-ubshZ6GIWlNSB8KNi3fAYm_ZZB2jEVihXOi74XWO4uhMwDPqYB0G3VL6BhY')", filter: 'grayscale(100%) contrast(120%)' }}
+        ></div>
+        {/* Decorative Geometric Panels */}
+        <div className="absolute top-0 right-0 w-1/3 h-screen bg-surface-container-low -skew-x-12 transform translate-x-1/2"></div>
+        <div className="absolute bottom-0 left-0 w-1/4 h-1/2 bg-surface-container-high/30 skew-y-6 transform -translate-x-1/4"></div>
+      </div>
+
+      <main className="relative z-10 w-full max-w-md px-6">
+        <motion.div 
+          className="flex flex-col items-center mb-12"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 bg-primary-container rounded flex items-center justify-center text-on-primary-container">
+              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>precision_manufacturing</span>
+            </div>
+            <h1 className="text-3xl font-black tracking-tighter text-on-surface">WorkshopPro</h1>
+          </div>
+          <p className="text-on-surface-variant font-medium tracking-tight text-sm uppercase opacity-70">Industrial Intelligence System</p>
+        </motion.div>
+
+        <motion.div 
+          className="bg-surface-container-lowest p-8 rounded-xl shadow-xl border border-outline-variant/10"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+        >
+          <header className="mb-8">
+            <h2 className="text-2xl font-bold tracking-tight text-on-surface mb-1">Operator Login</h2>
+            <p className="text-sm text-on-surface-variant">Ingrese sus credenciales para acceder al terminal.</p>
+          </header>
+
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="email">Email Address</label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
+                  <span className="material-symbols-outlined text-sm">alternate_email</span>
+                </div>
+                <input 
+                  className="block w-full pl-10 pr-4 py-3 bg-surface-container-low border-none focus:ring-2 focus:ring-on-primary-container/20 rounded-lg text-on-surface placeholder:text-outline/50 transition-all duration-200" 
+                  id="email" type="email" placeholder="foreman@workshop.pro" required 
+                  value={email} onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="password">Secure Password</label>
+              </div>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
+                  <span className="material-symbols-outlined text-sm">key</span>
+                </div>
+                <input 
+                  className="block w-full pl-10 pr-4 py-3 bg-surface-container-low border-none focus:ring-2 focus:ring-on-primary-container/20 rounded-lg text-on-surface placeholder:text-outline/50 transition-all duration-200" 
+                  id="password" type="password" placeholder="••••••••" required 
+                  value={password} onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <motion.button 
+              type="submit" 
+              disabled={loading}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-lg bg-gradient-to-r from-primary-container to-primary text-on-primary font-bold tracking-tight shadow-lg shadow-on-primary-container/10 transition-all duration-200"
+            >
+              <span className="material-symbols-outlined text-xl">login</span>
+              {loading ? 'Validando...' : 'Login to Terminal'}
+            </motion.button>
+          </form>
+        </motion.div>
+
+        <footer className="mt-12 text-center flex flex-col items-center gap-4">
+          <div className="flex gap-4 text-on-surface-variant/60">
+            <a href="#" className="hover:text-on-primary-container transition-colors"><Facebook size={18} strokeWidth={1.5}/></a>
+            <a href="#" className="hover:text-on-primary-container transition-colors"><Instagram size={18} strokeWidth={1.5}/></a>
+            <a href="#" className="hover:text-on-primary-container transition-colors"><Twitter size={18} strokeWidth={1.5}/></a>
+          </div>
+          <p className="text-[10px] uppercase tracking-widest text-on-surface-variant/40 font-bold">
+            © 2026 WorkshopPro Industrial. All rights reserved.
+          </p>
+        </footer>
+      </main>
+
+      {/* Floating Diagnostic Overlay */}
+      <div className="fixed bottom-8 right-8 hidden lg:block opacity-40">
+        <div className="bg-surface-container-high p-4 rounded-xl border border-outline-variant/20 flex flex-col gap-2">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase text-on-surface-variant">
+            <span className="w-2 h-2 rounded-full bg-on-primary-container"></span>
+            System Node Alpha-9
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-1 bg-surface-variant rounded-full overflow-hidden">
+              <div className="h-full w-2/3 bg-on-primary-container"></div>
+            </div>
+            <span className="text-[9px] font-mono font-bold text-on-surface-variant">LATENCY: 14ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
