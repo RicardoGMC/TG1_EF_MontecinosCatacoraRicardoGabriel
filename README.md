@@ -4,9 +4,9 @@ Bienvenido al repositorio oficial del **Proyecto de Grado** para el sistema de a
 
 ## Descripción del Proyecto
 
-Mecánico Pro es una plataforma Software-as-a-Service (SaaS) en la nube, construida con arquitectura moderna Serverless y orientada a digitalizar los flujos operativos de talleres mecánicos y franquicias automotrices. 
+El sistema es una plataforma Software-as-a-Service (SaaS) en la nube, construida con arquitectura moderna Serverless y orientada a digitalizar los flujos operativos de talleres mecánicos y franquicias automotrices. 
 
-Ofrece aislamiento de datos absoluto mediante políticas RLS (Row Level Security), control de inventarios precisos con tablas de ventas separadas (Punto de Venta e Insumos Mecánicos), trazabilidad con códigos QR y generación asíncrona de reportes.
+Ofrece aislamiento de datos absoluto mediante políticas RLS (Row Level Security), control de inventarios precisos con tablas de ventas separadas (Punto de Venta e Insumos Mecánicos) y generación asíncrona de reportes.
 
 ### Arquitectura y Tecnologías
 - **Frontend:** Next.js (App Router), React, TailwindCSS.
