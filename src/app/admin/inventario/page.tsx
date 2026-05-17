@@ -28,16 +28,27 @@ export default function InventarioPage() {
     const { data: p } = await supabase.from('perfiles').select('rol, taller_id').eq('id', user.id).single()
     if (p) {
        setRol(p.rol)
+       let initialTallerId = null
        if (p.rol === 'admin') {
          const { data: t } = await supabase.from('talleres').select('id, nombre')
          if (t) setTalleres(t)
-         if (t && t.length > 0) setTallerId(t[0].id)
+         if (t && t.length > 0) {
+           setTallerId(t[0].id)
+           initialTallerId = t[0].id
+         }
        } else {
          setTallerId(p.taller_id)
+         initialTallerId = p.taller_id
        }
+       
+       if (initialTallerId) {
+         fetchInventario(initialTallerId)
+       } else {
+         setLoading(false)
+       }
+    } else {
+       setLoading(false)
     }
-    
-    fetchInventario(p.rol === 'admin' ? (talleres.length > 0 ? talleres[0].id : null) : p.taller_id)
   }
 
   const fetchInventario = async (targetTaller: string) => {
