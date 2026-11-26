@@ -4,14 +4,21 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Swal from 'sweetalert2'
 import { supabase } from '@/lib/supabase'
+import { sanitizePlaca, validatePlaca } from '@/lib/validation'
+import { FieldFeedback, getFieldClass } from '@/components/FieldFeedback'
 
 export default function SearchForm() {
   const [placa, setPlaca] = useState('')
+  const [touched, setTouched] = useState(false)
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
+  const placaCheck = validatePlaca(placa)
+
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
+    setTouched(true)
+    if (!placaCheck.valid) return
 
     const formattedPlaca = placa.toUpperCase()
     
@@ -61,31 +68,43 @@ export default function SearchForm() {
   }
 
   const handlePlacaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
-    if (val.length > 7) val = val.slice(0, 7)
-    setPlaca(val)
+    setPlaca(sanitizePlaca(e.target.value))
+    setTouched(true)
   }
 
   return (
-    <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-4 w-full">
-      <div className="relative flex-1">
-        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant font-bold">search</span>
-        <input 
-          type="text" 
-          placeholder="Placa Ej: 1234ABC" 
-          value={placa}
-          onChange={handlePlacaChange}
-          className="w-full bg-surface-container-highest border-none rounded-xl pl-12 pr-4 py-4 text-xl font-bold font-mono tracking-widest text-on-surface focus:ring-4 focus:ring-on-primary-container/20 transition-all placeholder:text-outline-variant"
-          required
-        />
+    <form onSubmit={handleSearch} noValidate className="flex flex-col gap-2 w-full">
+      <div className="flex flex-col sm:flex-row gap-4 w-full">
+        <div className="relative flex-1">
+          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant font-bold">search</span>
+          <input 
+            type="text" 
+            placeholder="Placa Ej: 1234ABC" 
+            value={placa}
+            maxLength={8}
+            onChange={handlePlacaChange}
+            className={getFieldClass(
+              'w-full bg-surface-container-highest rounded-xl pl-12 pr-4 py-4 text-xl font-bold font-mono tracking-widest text-on-surface outline-none transition-all placeholder:text-outline-variant',
+              { touched, hasValue: placa.length > 0, valid: placaCheck.valid }
+            )}
+            required
+          />
+        </div>
+        <button 
+          type="submit" 
+          disabled={!placaCheck.valid || loading}
+          className="safety-glow text-white px-8 py-4 rounded-xl font-black text-lg shadow-2xl active:scale-95 duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center min-w-[180px]"
+        >
+          {loading ? 'Buscando...' : 'Consultar Estado'}
+        </button>
       </div>
-      <button 
-        type="submit" 
-        disabled={placa.length < 3 || loading}
-        className="safety-glow text-white px-8 py-4 rounded-xl font-black text-lg shadow-2xl active:scale-95 duration-200 disabled:opacity-50 disabled:active:scale-100 flex items-center justify-center min-w-[180px]"
-      >
-        {loading ? 'Buscando...' : 'Consultar Estado'}
-      </button>
+      <FieldFeedback
+        touched={touched}
+        hasValue={placa.length > 0}
+        valid={placaCheck.valid}
+        error={placaCheck.error}
+        validText="Formato de placa válido"
+      />
     </form>
   )
 }

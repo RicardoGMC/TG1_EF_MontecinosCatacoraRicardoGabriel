@@ -5,16 +5,26 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Facebook, Instagram, Twitter } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { sanitizeEmail, validateEmail, validatePassword } from '@/lib/validation'
+import { FieldFeedback, getFieldClass } from '@/components/FieldFeedback'
 import Swal from 'sweetalert2'
 
 export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [touched, setTouched] = useState({ email: false, password: false })
   const [loading, setLoading] = useState(false)
+
+  const emailCheck = validateEmail(email)
+  const passwordLocked = !emailCheck.valid
+  const passwordCheck = validatePassword(password, 6)
+  const canSubmit = emailCheck.valid && passwordCheck.valid && !loading
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    setTouched({ email: true, password: true })
+    if (!emailCheck.valid || !passwordCheck.valid) return
     setLoading(true)
 
     const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -26,6 +36,21 @@ export default function LoginPage() {
       })
       setLoading(false)
     } else {
+      const { data: access } = await supabase.rpc('get_my_portal_access')
+      if (access && access.puede_ingresar === false) {
+        await supabase.auth.signOut()
+        const isUserInactive = !access.has_profile || access.is_active === false
+        Swal.fire({
+          icon: 'error',
+          title: isUserInactive ? 'Usuario Desactivado' : 'Sucursal Inactiva',
+          text: isUserInactive
+            ? 'Tu cuenta ha sido desactivada para el ingreso al portal. Contacta con el administrador.'
+            : `La sucursal "${access.taller_nombre || 'asignada'}" se encuentra inactiva o con licencia vencida.`
+        })
+        setLoading(false)
+        return
+      }
+
       Swal.fire({
         icon: 'success',
         title: '¡Bienvenido!',
@@ -79,43 +104,74 @@ export default function LoginPage() {
             <p className="text-sm text-on-surface-variant">Ingrese sus credenciales para acceder al terminal.</p>
           </header>
 
-          <form onSubmit={handleLogin} className="space-y-6">
+          <form onSubmit={handleLogin} noValidate className="space-y-6">
             <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="email">Email Address</label>
+              <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="email">Email Address *</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
                   <span className="material-symbols-outlined text-sm">alternate_email</span>
                 </div>
                 <input 
-                  className="block w-full pl-10 pr-4 py-3 bg-surface-container-low border-none focus:ring-2 focus:ring-on-primary-container/20 rounded-lg text-on-surface placeholder:text-outline/50 transition-all duration-200" 
+                  className={getFieldClass(
+                    'block w-full pl-10 pr-4 py-3 bg-surface-container-low rounded-lg text-on-surface placeholder:text-outline/50 outline-none transition-all duration-200',
+                    { touched: touched.email, hasValue: email.length > 0, valid: emailCheck.valid }
+                  )}
                   id="email" type="email" placeholder="foreman@workshop.pro" required 
-                  value={email} onChange={(e) => setEmail(e.target.value)}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(sanitizeEmail(e.target.value))
+                    setTouched(prev => ({ ...prev, email: true }))
+                  }}
                 />
               </div>
+              <FieldFeedback
+                touched={touched.email}
+                hasValue={email.length > 0}
+                valid={emailCheck.valid}
+                error={emailCheck.error}
+                validText="Correo electrónico válido"
+              />
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="password">Secure Password</label>
+                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="password">Secure Password *</label>
               </div>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
-                  <span className="material-symbols-outlined text-sm">key</span>
+                  <span className="material-symbols-outlined text-sm">{passwordLocked ? 'lock' : 'key'}</span>
                 </div>
                 <input 
-                  className="block w-full pl-10 pr-4 py-3 bg-surface-container-low border-none focus:ring-2 focus:ring-on-primary-container/20 rounded-lg text-on-surface placeholder:text-outline/50 transition-all duration-200" 
+                  className={getFieldClass(
+                    'block w-full pl-10 pr-4 py-3 bg-surface-container-low rounded-lg text-on-surface placeholder:text-outline/50 outline-none transition-all duration-200',
+                    { locked: passwordLocked, touched: touched.password, hasValue: password.length > 0, valid: passwordCheck.valid }
+                  )}
                   id="password" type="password" placeholder="••••••••" required 
-                  value={password} onChange={(e) => setPassword(e.target.value)}
+                  disabled={passwordLocked}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    setTouched(prev => ({ ...prev, password: true }))
+                  }}
                 />
               </div>
+              <FieldFeedback
+                locked={passwordLocked}
+                lockedBy="Email Address"
+                touched={touched.password}
+                hasValue={password.length > 0}
+                valid={passwordCheck.valid}
+                error={passwordCheck.error}
+                validText="Contraseña lista para autenticar"
+              />
             </div>
 
             <motion.button 
               type="submit" 
-              disabled={loading}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-lg bg-gradient-to-r from-primary-container to-primary text-on-primary font-bold tracking-tight shadow-lg shadow-on-primary-container/10 transition-all duration-200"
+              disabled={!canSubmit}
+              whileHover={canSubmit ? { scale: 1.02 } : {}}
+              whileTap={canSubmit ? { scale: 0.98 } : {}}
+              className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-lg bg-gradient-to-r from-primary-container to-primary text-on-primary font-bold tracking-tight shadow-lg shadow-on-primary-container/10 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-xl">login</span>
               {loading ? 'Validando...' : 'Login to Terminal'}

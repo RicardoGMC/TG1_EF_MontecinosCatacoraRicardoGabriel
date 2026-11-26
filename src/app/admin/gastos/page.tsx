@@ -2,6 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import {
+  blockInvalidDecimalKeys,
+  getTodayISO,
+  sanitizeDecimal,
+  sanitizeGeneralText,
+  validateCurrency,
+  validateDate,
+  validateRequiredText,
+  validateSelect
+} from '@/lib/validation'
+import { FieldFeedback, getFieldClass } from '@/components/FieldFeedback'
 import Swal from 'sweetalert2'
 
 export default function GastosPage() {
@@ -11,11 +22,19 @@ export default function GastosPage() {
   const [tallerId, setTallerId] = useState('')
   const [loading, setLoading] = useState(true)
 
+  const todayISO = getTodayISO()
+
   const [form, setForm] = useState({
-    concepto: 'Luz',
+    concepto: '',
     detalles: '',
     monto: '',
-    fecha_gasto: new Date().toISOString().split('T')[0]
+    fecha_gasto: ''
+  })
+  const [touched, setTouched] = useState({
+    concepto: false,
+    monto: false,
+    fecha_gasto: false,
+    detalles: false
   })
 
   useEffect(() => {
@@ -42,21 +61,48 @@ export default function GastosPage() {
   }
 
   const fetchGastos = async () => {
-    // Only fetch current tenant's gastos or all if admin
     const { data } = await supabase.from('gastos').select('*, talleres(nombre)').order('fecha_gasto', { ascending: false })
     if (data) setGastos(data)
     setLoading(false)
   }
 
+  // Validaciones secuenciales en tiempo real
+  const tallerCheck = validateSelect(tallerId, 'una franquicia')
+  const conceptoLocked = !tallerCheck.valid
+  const conceptoCheck = validateSelect(form.concepto, 'una categoría de egreso')
+
+  const montoLocked = conceptoLocked || !conceptoCheck.valid
+  const montoCheck = validateCurrency(form.monto, 'El monto a restar', false)
+
+  const fechaLocked = montoLocked || !montoCheck.valid
+  const fechaCheck = validateDate(form.fecha_gasto, {
+    label: 'La fecha de facturación',
+    min: '2020-01-01',
+    allowFuture: false
+  })
+
+  const detallesLocked = fechaLocked || !fechaCheck.valid
+  const detallesCheck = validateRequiredText(form.detalles, 'Las anotaciones del gasto', 3, true)
+
+  const canSubmit =
+    tallerCheck.valid &&
+    conceptoCheck.valid &&
+    montoCheck.valid &&
+    fechaCheck.valid &&
+    detallesCheck.valid &&
+    !loading
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setTouched({ concepto: true, monto: true, fecha_gasto: true, detalles: true })
     if (!tallerId) return Swal.fire('Error', 'No hay sede seleccionada o asignada.', 'error')
+    if (!canSubmit) return
 
     setLoading(true)
     const { error } = await supabase.from('gastos').insert({
       taller_id: tallerId,
       concepto: form.concepto,
-      detalles: form.detalles,
+      detalles: form.detalles.trim(),
       monto: parseFloat(form.monto),
       fecha_gasto: form.fecha_gasto
     })
@@ -64,7 +110,8 @@ export default function GastosPage() {
     if (error) {
       Swal.fire('Rechazado', error.message, 'error')
     } else {
-      setForm({ ...form, detalles: '', monto: '' })
+      setForm({ concepto: '', detalles: '', monto: '', fecha_gasto: '' })
+      setTouched({ concepto: false, monto: false, fecha_gasto: false, detalles: false })
       fetchGastos()
       Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Gasto sumado al balance.', showConfirmButton: false, timer: 2000 })
     }
@@ -77,26 +124,45 @@ export default function GastosPage() {
         <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
           <span className="material-symbols-outlined text-4xl text-error">trending_down</span> Carga de Egresos
         </h1>
-        <p className="text-on-surface-variant font-medium">Registra los pagos fijos, herramientas y suministros operativos del Taller.</p>
+        <p className="text-on-surface-variant font-medium">Registra los pagos fijos, herramientas y suministros operativos del Taller paso a paso.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-1">
-           <form onSubmit={handleSubmit} className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/10 shadow-sm space-y-4">
+           <form onSubmit={handleSubmit} noValidate className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/10 shadow-sm space-y-4">
               <h2 className="font-black text-lg text-on-surface pb-2 border-b border-outline-variant/10">Declarar Factura / Recibo</h2>
               
               {rol === 'admin' && (
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">Franquicia que Gasta</label>
-                  <select value={tallerId} onChange={e=>setTallerId(e.target.value)} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">Franquicia que Gasta *</label>
+                  <select
+                    value={tallerId}
+                    onChange={e => setTallerId(e.target.value)}
+                    className={getFieldClass(
+                      'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm font-bold outline-none transition-all',
+                      { touched: true, hasValue: tallerId.length > 0, valid: tallerCheck.valid }
+                    )}
+                  >
                     {talleres.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                   </select>
                 </div>
               )}
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">Categoría de Egreso</label>
-                <select value={form.concepto} onChange={e=>setForm({...form, concepto: e.target.value})} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm font-bold text-on-surface">
+                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">1. Categoría de Egreso *</label>
+                <select
+                  disabled={conceptoLocked}
+                  value={form.concepto}
+                  onChange={e => {
+                    setForm({ ...form, concepto: e.target.value })
+                    setTouched(prev => ({ ...prev, concepto: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm font-bold text-on-surface outline-none transition-all',
+                    { locked: conceptoLocked, touched: touched.concepto, hasValue: form.concepto.length > 0, valid: conceptoCheck.valid }
+                  )}
+                >
+                  <option value="">-- Selecciona una categoría --</option>
                   <option value="Luz">Servicio: Luz / Energía</option>
                   <option value="Agua">Servicio: Agua</option>
                   <option value="Internet">Internet y Telefonía</option>
@@ -104,25 +170,112 @@ export default function GastosPage() {
                   <option value="Herramientas">Ferretería / Herramientas</option>
                   <option value="Otros">Varios / Caja Chica</option>
                 </select>
+                <FieldFeedback
+                  locked={conceptoLocked}
+                  lockedBy="Franquicia"
+                  touched={touched.concepto}
+                  hasValue={form.concepto.length > 0}
+                  valid={conceptoCheck.valid}
+                  error={conceptoCheck.error}
+                  validText="Categoría seleccionada"
+                />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">Monto a Restar ($)</label>
-                <input required min="1" step="0.01" type="number" value={form.monto} onChange={e=>setForm({...form, monto: e.target.value})} className="w-full bg-surface-container-low border-error/50 focus:ring-error rounded-lg text-lg font-mono text-error font-black" placeholder="Ej: 45.50" />
+                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">2. Monto a Restar ($ - Solo Números) *</label>
+                <input
+                  required
+                  min="0.01"
+                  step="0.01"
+                  type="number"
+                  inputMode="decimal"
+                  disabled={montoLocked}
+                  onKeyDown={blockInvalidDecimalKeys}
+                  value={form.monto}
+                  onChange={e => {
+                    setForm({ ...form, monto: sanitizeDecimal(e.target.value) })
+                    setTouched(prev => ({ ...prev, monto: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-lg font-mono text-error font-black outline-none transition-all',
+                    { locked: montoLocked, touched: touched.monto, hasValue: form.monto.length > 0, valid: montoCheck.valid }
+                  )}
+                  placeholder="Ej: 45.50"
+                />
+                <FieldFeedback
+                  locked={montoLocked}
+                  lockedBy="Categoría de Egreso"
+                  touched={touched.monto}
+                  hasValue={form.monto.length > 0}
+                  valid={montoCheck.valid}
+                  error={montoCheck.error}
+                  validText="Importe válido"
+                />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">Fecha de Facturación</label>
-                <input required type="date" value={form.fecha_gasto} onChange={e=>setForm({...form, fecha_gasto: e.target.value})} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm"/>
+                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">3. Fecha de Facturación (Fecha Real) *</label>
+                <input
+                  required
+                  type="date"
+                  min="2020-01-01"
+                  max={todayISO}
+                  disabled={fechaLocked}
+                  value={form.fecha_gasto}
+                  onChange={e => {
+                    setForm({ ...form, fecha_gasto: e.target.value })
+                    setTouched(prev => ({ ...prev, fecha_gasto: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm font-mono outline-none transition-all',
+                    { locked: fechaLocked, touched: touched.fecha_gasto, hasValue: form.fecha_gasto.length > 0, valid: fechaCheck.valid }
+                  )}
+                />
+                <FieldFeedback
+                  locked={fechaLocked}
+                  lockedBy="Monto a Restar ($)"
+                  touched={touched.fecha_gasto}
+                  hasValue={form.fecha_gasto.length > 0}
+                  valid={fechaCheck.valid}
+                  error={fechaCheck.error}
+                  validText="Fecha de facturación válida"
+                />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">Anotaciones</label>
-                <textarea rows={2} value={form.detalles} onChange={e=>setForm({...form, detalles: e.target.value})} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm" placeholder="Razón del gasto..."></textarea>
+                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">4. Anotaciones / Concepto *</label>
+                <textarea
+                  rows={2}
+                  required
+                  disabled={detallesLocked}
+                  value={form.detalles}
+                  onChange={e => {
+                    setForm({ ...form, detalles: sanitizeGeneralText(e.target.value, 250) })
+                    setTouched(prev => ({ ...prev, detalles: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm outline-none transition-all',
+                    { locked: detallesLocked, touched: touched.detalles, hasValue: form.detalles.length > 0, valid: detallesCheck.valid }
+                  )}
+                  placeholder="Razón o número de factura del gasto..."
+                ></textarea>
+                <FieldFeedback
+                  locked={detallesLocked}
+                  lockedBy="Fecha de Facturación"
+                  touched={touched.detalles}
+                  hasValue={form.detalles.length > 0}
+                  valid={detallesCheck.valid}
+                  error={detallesCheck.error}
+                  validText="Anotación válida"
+                />
               </div>
 
-              <button disabled={loading} type="submit" className="w-full py-3 bg-error text-white font-black tracking-tight rounded-xl active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-red-700">
-                <span className="material-symbols-outlined text-sm">payments</span> Descomptar Dinero
+              <button
+                disabled={!canSubmit}
+                type="submit"
+                className="w-full py-3 bg-error text-white font-black tracking-tight rounded-xl active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-sm">payments</span> Descontar Dinero
               </button>
            </form>
         </div>
@@ -149,7 +302,7 @@ export default function GastosPage() {
                             <p className="text-[10px] text-on-surface-variant font-medium mt-1 uppercase max-w-[200px] truncate">{g.detalles || 'Sin detalles'}</p>
                           </td>
                           {rol === 'admin' && <td className="px-6 py-4 text-xs font-bold text-slate-600">{g.talleres?.nombre}</td>}
-                          <td className="px-6 py-4 text-error font-black font-mono">-${g.monto.toFixed(2)}</td>
+                          <td className="px-6 py-4 text-error font-black font-mono">-${Number(g.monto).toFixed(2)}</td>
                           <td className="px-6 py-4 text-xs text-on-surface-variant hidden md:table-cell font-mono">{g.fecha_gasto}</td>
                        </tr>
                      ))}

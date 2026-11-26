@@ -5,16 +5,22 @@ import { Facebook, Instagram, Twitter } from 'lucide-react'
 import { useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { sanitizePlaca, validatePlaca } from '@/lib/validation'
+import { FieldFeedback, getFieldClass } from '@/components/FieldFeedback'
 
 export default function Home() {
   const [placa, setPlaca] = useState('')
+  const [placaTouched, setPlacaTouched] = useState(false)
   const [trackerResult, setTrackerResult] = useState<any>(null)
   const [loadingTracker, setLoadingTracker] = useState(false)
   const [errorTracker, setErrorTracker] = useState('')
 
+  const placaCheck = validatePlaca(placa)
+
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!placa) return
+    setPlacaTouched(true)
+    if (!placaCheck.valid) return
     
     setLoadingTracker(true)
     setErrorTracker('')
@@ -105,18 +111,34 @@ export default function Home() {
                 transition={{ duration: 0.5, delay: 0.4 }}
               >
                 <div className="bg-surface-container-low/80 backdrop-blur-3xl p-8 rounded-3xl border border-outline-variant/10 shadow-lg">
-                  <form onSubmit={handleTrack} className="flex gap-4">
-                    <input 
-                      type="text" 
-                      value={placa}
-                      onChange={e => setPlaca(e.target.value)}
-                      placeholder="Digita tu Placa (Ej: ABC-123)" 
-                      className="flex-1 bg-surface-container-highest border-outline-variant/20 rounded-xl px-6 py-4 text-on-surface placeholder:text-on-surface-variant font-mono text-lg uppercase focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  <form onSubmit={handleTrack} noValidate className="space-y-2">
+                    <div className="flex gap-4">
+                      <input 
+                        type="text" 
+                        value={placa}
+                        maxLength={8}
+                        onChange={e => {
+                          setPlaca(sanitizePlaca(e.target.value))
+                          setPlacaTouched(true)
+                        }}
+                        placeholder="Digita tu Placa (Ej: 1234ABC o ABC-123)" 
+                        className={getFieldClass(
+                          'flex-1 bg-surface-container-highest rounded-xl px-6 py-4 text-on-surface placeholder:text-on-surface-variant font-mono text-lg uppercase outline-none transition-all',
+                          { touched: placaTouched, hasValue: placa.length > 0, valid: placaCheck.valid }
+                        )}
+                      />
+                      <button disabled={loadingTracker || !placaCheck.valid} type="submit" className="bg-primary text-on-primary px-8 py-4 rounded-xl font-black tracking-tight hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        {loadingTracker ? <span className="material-symbols-outlined animate-spin">sync</span> : <span className="material-symbols-outlined">search</span>} 
+                        {loadingTracker ? 'Rastreando' : 'Track'}
+                      </button>
+                    </div>
+                    <FieldFeedback
+                      touched={placaTouched}
+                      hasValue={placa.length > 0}
+                      valid={placaCheck.valid}
+                      error={placaCheck.error}
+                      validText="Formato de placa válido"
                     />
-                    <button disabled={loadingTracker} type="submit" className="bg-primary text-on-primary px-8 py-4 rounded-xl font-black tracking-tight hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2">
-                      {loadingTracker ? <span className="material-symbols-outlined animate-spin">sync</span> : <span className="material-symbols-outlined">search</span>} 
-                      {loadingTracker ? 'Rastreando' : 'Track'}
-                    </button>
                   </form>
 
                   <AnimatePresence>

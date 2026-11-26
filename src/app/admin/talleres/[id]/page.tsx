@@ -2,6 +2,15 @@
 
 import { useEffect, useState, use } from 'react'
 import { supabase } from '@/lib/supabase'
+import {
+  sanitizeEmail,
+  sanitizePersonName,
+  validateEmail,
+  validatePassword,
+  validatePersonName,
+  validateSelect
+} from '@/lib/validation'
+import { FieldFeedback, getFieldClass } from '@/components/FieldFeedback'
 import Link from 'next/link'
 import Swal from 'sweetalert2'
 
@@ -9,24 +18,71 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
   const { id } = use(params)
   const [taller, setTaller] = useState<any>(null)
   const [personal, setPersonal] = useState<any[]>([])
+  const [callerRol, setCallerRol] = useState('')
   const [loading, setLoading] = useState(true)
 
-  const [nuevoRol, setNuevoRol] = useState('mecanico')
+  const [nuevoNombre, setNuevoNombre] = useState('')
   const [nuevoEmail, setNuevoEmail] = useState('')
   const [nuevoPassword, setNuevoPassword] = useState('')
+  const [nuevoRol, setNuevoRol] = useState('')
+  const [touched, setTouched] = useState({
+    nombre: false,
+    email: false,
+    password: false,
+    rol: false
+  })
+
+  // Cadena secuencial en tiempo real para Alta de Empleado
+  const nombreCheck = validatePersonName(nuevoNombre, 'El nombre completo')
+  const emailLocked = !nombreCheck.valid
+  const emailCheck = validateEmail(nuevoEmail)
+  const passLocked = emailLocked || !emailCheck.valid
+  const passCheck = validatePassword(nuevoPassword, 6)
+  const rolLocked = passLocked || !passCheck.valid
+  const effectiveRol = callerRol === 'jefe' ? 'mecanico' : nuevoRol
+  const rolCheck = validateSelect(effectiveRol, 'un rango de acceso')
+
+  const canCreateStaff =
+    nombreCheck.valid &&
+    emailCheck.valid &&
+    passCheck.valid &&
+    rolCheck.valid &&
+    !loading
 
   useEffect(() => {
     fetchData()
   }, [id])
 
   const fetchData = async () => {
-    // Buscar taller
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const { data: me } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
+      if (me) {
+        setCallerRol(me.rol)
+        if (me.rol === 'jefe') setNuevoRol('mecanico')
+      }
+    }
+
     const { data: t } = await supabase.from('talleres').select('*').eq('id', id).single()
     if (t) setTaller(t)
 
-    // Buscar personal
-    const { data: p } = await supabase.from('perfiles').select('*').eq('taller_id', id)
-    if (p) setPersonal(p)
+    // Obtener nómina con nombre_completo y correo electrónico real desde el directorio seguro
+    const { data: dirData, error: dirErr } = await supabase.rpc('get_admin_users_directory')
+    if (!dirErr && dirData) {
+      const filtrados = (dirData as any[])
+        .filter(u => u.taller_id === id)
+        .map(u => ({
+          id: u.id,
+          nombre_completo: u.nombre_completo,
+          email: u.email,
+          rol: u.rol,
+          is_active: u.usuario_activo
+        }))
+      setPersonal(filtrados)
+    } else {
+      const { data: p } = await supabase.from('perfiles').select('*').eq('taller_id', id)
+      if (p) setPersonal(p)
+    }
 
     setLoading(false)
   }
@@ -41,15 +97,55 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
     fetchData()
   }
 
+  const handleEditNombre = async (emp: any) => {
+    const { value: nuevoNom } = await Swal.fire({
+      title: 'Nombre del Empleado',
+      input: 'text',
+      inputValue: emp.nombre_completo || '',
+      inputLabel: `Correo: ${emp.email || 'Sin correo'}`,
+      inputPlaceholder: 'Ej: Juan Pérez',
+      showCancelButton: true,
+      confirmButtonText: 'Guardar Nombre',
+      cancelButtonText: 'Cancelar',
+      inputValidator: (value) => {
+        const check = validatePersonName(sanitizePersonName(value || ''), 'El nombre')
+        if (!check.valid) return check.error
+      }
+    })
+
+    if (nuevoNom) {
+      const cleanName = sanitizePersonName(nuevoNom).trim()
+      const { error } = await supabase
+        .from('perfiles')
+        .update({ nombre_completo: cleanName })
+        .eq('id', emp.id)
+
+      if (error) {
+        Swal.fire('Error', error.message, 'error')
+      } else {
+        fetchData()
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'Nombre actualizado.',
+          showConfirmButton: false,
+          timer: 1800
+        })
+      }
+    }
+  }
+
   const handleChangePassword = async (pId: string) => {
     const { value: currentPassword } = await Swal.fire({
       title: 'Forzar Contraseña',
-      input: 'text',
+      input: 'password',
       inputLabel: 'Ingresa la nueva clave a asignar',
       inputPlaceholder: 'Debe tener al menos 6 caracteres...',
       showCancelButton: true,
       inputValidator: (value) => {
-        if (!value || value.length < 6) return 'Debe tener al menos 6 caracteres'
+        const check = validatePassword(value || '', 6)
+        if (!check.valid) return check.error
       }
     })
 
@@ -71,7 +167,7 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || 'Falló la conexión backend')
-        Swal.fire('Restablecida', 'La contaseña ha sido forzada de raíz en Supabase Auth.', 'success')
+        Swal.fire('Restablecida', 'La contraseña ha sido forzada de raíz en Supabase Auth.', 'success')
       } catch (err: any) {
         Swal.fire('Acceso Denegado', err.message, 'error')
       }
@@ -81,6 +177,8 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
 
   const handleCrearPersonal = async (e: React.FormEvent) => {
     e.preventDefault()
+    setTouched({ nombre: true, email: true, password: true, rol: true })
+    if (!canCreateStaff) return
     setLoading(true)
     
     const { data: sessionData } = await supabase.auth.getSession()
@@ -93,12 +191,13 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
           'Authorization': `Bearer ${sessionData?.session?.access_token}`
         },
         body: JSON.stringify({
-           email: nuevoEmail, 
-           password: nuevoPassword, 
-           rol: nuevoRol, 
-           taller_id: id 
+          nombre_completo: nuevoNombre.trim(),
+          email: nuevoEmail.trim(),
+          password: nuevoPassword,
+          rol: effectiveRol,
+          taller_id: id
         })
-      });
+      })
 
       const data = await res.json()
 
@@ -107,9 +206,12 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
       }
 
       Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Personal creado y enlazado.', showConfirmButton: false, timer: 2000 })
+      setNuevoNombre('')
       setNuevoEmail('')
       setNuevoPassword('')
-      fetchData() // Recargar lista
+      setNuevoRol(callerRol === 'jefe' ? 'mecanico' : '')
+      setTouched({ nombre: false, email: false, password: false, rol: false })
+      fetchData()
 
     } catch (err: any) {
       console.error(err)
@@ -162,7 +264,7 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
                <table className="w-full text-left">
                   <thead className="bg-surface-container-high border-b border-outline-variant/10">
                     <tr>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">ID/Usuario</th>
+                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Empleado / Correo Electrónico</th>
                       <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cargo Oficial</th>
                       <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Controles</th>
                     </tr>
@@ -170,15 +272,36 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
                   <tbody className="divide-y divide-outline-variant/10">
                     {personal.map((p) => (
                       <tr key={p.id} className={`${p.is_active === false ? 'opacity-50 grayscale bg-error-container/10' : 'hover:bg-surface-container-low'} transition-all`}>
-                        <td className="px-6 py-4 font-mono text-xs font-bold text-on-surface flex flex-col">
-                           {p.id.split('-')[0]}***
-                           {p.is_active === false && <span className="text-[9px] text-error font-black uppercase">Suspendido</span>}
+                        <td className="px-6 py-4">
+                           <div className="flex items-center gap-2">
+                             <span className={`text-sm font-bold ${p.nombre_completo ? 'text-on-surface' : 'text-outline italic'}`}>
+                               {p.nombre_completo || 'Sin nombre asignado'}
+                             </span>
+                             <button
+                               type="button"
+                               onClick={() => handleEditNombre(p)}
+                               title="Editar nombre del empleado"
+                               className="text-outline hover:text-primary transition-colors"
+                             >
+                               <span className="material-symbols-outlined text-[15px]">edit</span>
+                             </button>
+                             {p.is_active === false && (
+                               <span className="px-2 py-0.5 rounded-full bg-error-container text-[9px] text-error font-black uppercase">
+                                 Suspendido
+                               </span>
+                             )}
+                           </div>
+                           <p className="text-xs font-medium text-on-surface-variant flex items-center gap-1 mt-0.5">
+                             <span className="material-symbols-outlined text-[13px]">mail</span>
+                             {p.email || 'Sin correo'}
+                           </p>
                         </td>
                         <td className="px-6 py-4">
                            <select 
+                             disabled={callerRol === 'jefe'}
                              value={p.rol} 
                              onChange={(e) => handleUpdateRol(p.id, e.target.value)}
-                             className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer ${p.rol === 'jefe' ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container-highest text-on-surface-variant'}`}
+                             className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer disabled:cursor-not-allowed ${p.rol === 'jefe' ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container-highest text-on-surface-variant'}`}
                            >
                              <option value="mecanico">MECÁNICO</option>
                              <option value="jefe">JEFE</option>
@@ -214,27 +337,124 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
            <h3 className="text-lg font-black text-on-surface mb-4 flex items-center gap-2">
              <span className="material-symbols-outlined text-tertiary-fixed-dim">person_add</span> Alta de Empleado
            </h3>
-           <form onSubmit={handleCrearPersonal} className="space-y-4">
+           <form onSubmit={handleCrearPersonal} noValidate className="space-y-4">
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Correo Electrónico Corp.</label>
-                <input required type="email" value={nuevoEmail} onChange={e=>setNuevoEmail(e.target.value)} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm" placeholder="mecanico01@tuempresa.com"/>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">1. Nombre Completo *</label>
+                <input
+                  required
+                  type="text"
+                  value={nuevoNombre}
+                  onChange={e => {
+                    setNuevoNombre(sanitizePersonName(e.target.value))
+                    setTouched(prev => ({ ...prev, nombre: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm outline-none transition-all',
+                    { touched: touched.nombre, hasValue: nuevoNombre.length > 0, valid: nombreCheck.valid }
+                  )}
+                  placeholder="Ej: Carlos Méndez"
+                />
+                <FieldFeedback
+                  touched={touched.nombre}
+                  hasValue={nuevoNombre.length > 0}
+                  valid={nombreCheck.valid}
+                  error={nombreCheck.error}
+                  validText="Nombre válido"
+                />
               </div>
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Contraseña Temporal</label>
-                <input required type="password" value={nuevoPassword} onChange={e=>setNuevoPassword(e.target.value)} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm" />
+                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">2. Correo Electrónico Corp. *</label>
+                <input
+                  required
+                  type="email"
+                  disabled={emailLocked}
+                  value={nuevoEmail}
+                  onChange={e => {
+                    setNuevoEmail(sanitizeEmail(e.target.value))
+                    setTouched(prev => ({ ...prev, email: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm outline-none transition-all',
+                    { locked: emailLocked, touched: touched.email, hasValue: nuevoEmail.length > 0, valid: emailCheck.valid }
+                  )}
+                  placeholder="mecanico01@tuempresa.com"
+                />
+                <FieldFeedback
+                  locked={emailLocked}
+                  lockedBy="Nombre Completo"
+                  touched={touched.email}
+                  hasValue={nuevoEmail.length > 0}
+                  valid={emailCheck.valid}
+                  error={emailCheck.error}
+                  validText="Correo válido"
+                />
               </div>
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Rango y Acceso</label>
-                <select value={nuevoRol} onChange={e=>setNuevoRol(e.target.value)} className="w-full bg-surface-container-low border-outline-variant/20 rounded-lg text-sm font-bold text-slate-700">
+                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">3. Contraseña Temporal *</label>
+                <input
+                  required
+                  type="password"
+                  disabled={passLocked}
+                  placeholder="Mínimo 6 caracteres"
+                  value={nuevoPassword}
+                  onChange={e => {
+                    setNuevoPassword(e.target.value)
+                    setTouched(prev => ({ ...prev, password: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm outline-none transition-all',
+                    { locked: passLocked, touched: touched.password, hasValue: nuevoPassword.length > 0, valid: passCheck.valid }
+                  )}
+                />
+                <FieldFeedback
+                  locked={passLocked}
+                  lockedBy="Correo Electrónico Corp."
+                  touched={touched.password}
+                  hasValue={nuevoPassword.length > 0}
+                  valid={passCheck.valid}
+                  error={passCheck.error}
+                  validText="Contraseña segura"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">4. Rango y Acceso *</label>
+                <select
+                  disabled={rolLocked || callerRol === 'jefe'}
+                  value={effectiveRol}
+                  onChange={e => {
+                    setNuevoRol(e.target.value)
+                    setTouched(prev => ({ ...prev, rol: true }))
+                  }}
+                  className={getFieldClass(
+                    'w-full px-3 py-2.5 bg-surface-container-low rounded-lg text-sm font-bold text-slate-700 outline-none transition-all',
+                    { locked: rolLocked || callerRol === 'jefe', touched: touched.rol, hasValue: effectiveRol.length > 0, valid: rolCheck.valid }
+                  )}
+                >
+                  <option value="">-- Seleccionar cargo --</option>
                   <option value="mecanico">Mecánico de Planta (Solo opera)</option>
-                  <option value="jefe">Jefe de Taller (Edita inventario)</option>
+                  {callerRol !== 'jefe' && (
+                    <option value="jefe">Jefe de Taller (Edita inventario)</option>
+                  )}
                 </select>
+                <FieldFeedback
+                  locked={rolLocked}
+                  lockedBy="Contraseña Temporal"
+                  touched={touched.rol}
+                  hasValue={effectiveRol.length > 0}
+                  valid={rolCheck.valid}
+                  error={rolCheck.error}
+                  validText="Cargo asignado"
+                />
               </div>
-              <button type="submit" className="w-full bg-primary text-on-primary py-3 rounded-lg font-black tracking-tighter hover:bg-on-primary-fixed hover:scale-[1.02] transition-all">
+              <button
+                type="submit"
+                disabled={!canCreateStaff}
+                className="w-full bg-primary text-on-primary py-3 rounded-lg font-black tracking-tighter hover:bg-on-primary-fixed hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              >
                 Añadir al Equipo
               </button>
            </form>
-           <p className="text-[10px] text-on-surface-variant text-center mt-4">La seguridad RLS atará automáticamente su "taller_id" a este Taller.</p>
+           <p className="text-[10px] text-on-surface-variant text-center mt-4">La seguridad RLS atará automáticamente su &quot;taller_id&quot; a este Taller.</p>
         </div>
       </div>
     </div>

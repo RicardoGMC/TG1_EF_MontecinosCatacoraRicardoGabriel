@@ -3,51 +3,90 @@
 import React from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
+  const pathname = usePathname()
 
   const [rol, setRol] = React.useState('mecanico')
+  const [hasTaller, setHasTaller] = React.useState(false)
   const [isActive, setIsActive] = React.useState<boolean | null>(null)
   const [subscriptionState, setSubscriptionState] = React.useState<{ status: 'ok' | 'warning' | 'expired', daysLeft: number } | null>(null)
   const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
-    fetchSession()
-  }, [])
+    let channel: any = null
 
-  const fetchSession = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (user) {
-      const { data: perfil } = await supabase.from('perfiles').select('rol, is_active, taller_id').eq('id', user.id).single()
-      if (perfil) {
-         setRol(perfil.rol)
-         setIsActive(perfil.is_active)
-         
-         if (perfil.taller_id) {
-           const { data: taller } = await supabase.from('talleres').select('fecha_vencimiento').eq('id', perfil.taller_id).single()
-           if (taller) {
-             const fecha = taller.fecha_vencimiento
-             if (!fecha) {
-               setSubscriptionState({ status: 'ok', daysLeft: 999 })
-             } else {
-               const limite = new Date(fecha + 'T23:59:59')
-               const hoy = new Date()
-               const dias = Math.ceil((limite.getTime() - hoy.getTime()) / (1000 * 3600 * 24))
-               if (dias <= 0) {
-                  setSubscriptionState({ status: 'expired', daysLeft: 0 })
-               } else if (dias <= 3) {
-                  setSubscriptionState({ status: 'warning', daysLeft: dias })
-               } else {
-                  setSubscriptionState({ status: 'ok', daysLeft: dias })
-               }
-             }
-           }
-         }
+    const init = async () => {
+      const uid = await fetchSession()
+      if (uid) {
+        channel = supabase
+          .channel(`perfil_guard_${uid}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'perfiles', filter: `id=eq.${uid}` },
+            () => {
+              fetchSession()
+            }
+          )
+          .subscribe()
       }
     }
+
+    init()
+
+    return () => {
+      if (channel) supabase.removeChannel(channel)
+    }
+  }, [])
+
+  const fetchSession = async (): Promise<string | null> => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setLoading(false)
+      router.replace('/login')
+      return null
+    }
+
+    const { data: perfil } = await supabase.from('perfiles').select('rol, is_active, taller_id').eq('id', user.id).single()
+    if (perfil) {
+      setRol(perfil.rol)
+      setHasTaller(Boolean(perfil.taller_id))
+      setIsActive(perfil.is_active ?? true)
+
+      if (perfil.taller_id) {
+        const { data: taller } = await supabase.from('talleres').select('fecha_vencimiento').eq('id', perfil.taller_id).single()
+        if (taller) {
+          const fecha = taller.fecha_vencimiento
+          if (!fecha) {
+            setSubscriptionState({ status: 'ok', daysLeft: 999 })
+          } else {
+            const limite = new Date(fecha + 'T23:59:59')
+            const hoy = new Date()
+            const dias = Math.ceil((limite.getTime() - hoy.getTime()) / (1000 * 3600 * 24))
+            if (dias <= 0) {
+              setSubscriptionState({ status: 'expired', daysLeft: 0 })
+            } else if (dias <= 3) {
+              setSubscriptionState({ status: 'warning', daysLeft: dias })
+            } else {
+              setSubscriptionState({ status: 'ok', daysLeft: dias })
+            }
+          }
+        } else {
+          setSubscriptionState({ status: 'expired', daysLeft: 0 })
+        }
+      } else if (perfil.rol === 'admin' || perfil.rol === 'soporte') {
+        setSubscriptionState({ status: 'ok', daysLeft: 999 })
+      } else {
+        setSubscriptionState({ status: 'expired', daysLeft: 0 })
+      }
+    } else {
+      setIsActive(false)
+    }
+
     setLoading(false)
+    return user.id
   }
 
   const handleLogout = async () => {
@@ -56,14 +95,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const getLinkClass = (path: string) => {
-    // Basic active state simulation or default styling
+    const active = path === '/admin' ? pathname === '/admin' : pathname?.startsWith(path)
+    if (active) {
+      return "bg-primary-container text-on-primary-container flex items-center px-3 py-2.5 rounded-md font-bold shadow-sm transition-all"
+    }
     return "text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 flex items-center px-3 py-2.5 transition-transform hover:translate-x-1 rounded-md"
   }
 
   if (loading) return <div className="h-screen w-screen flex items-center justify-center bg-surface"><span className="material-symbols-outlined animate-spin text-4xl text-outline">sync</span></div>
   
-  // LOCKDOWN
-  const isLocked = rol !== 'admin' && (isActive === false || subscriptionState?.status === 'expired')
+  // LOCKDOWN: bloquea cualquier usuario desactivado, o usuarios de sede cuya sucursal esté inactiva/vencida (Admin y Soporte Global están exentos de sede)
+  const isGlobalScope = rol === 'admin' || (rol === 'soporte' && !hasTaller)
+  const isLocked = isActive === false || (!isGlobalScope && subscriptionState?.status === 'expired')
 
   if (isLocked) {
      return (
@@ -107,7 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </div>
         
-        <nav className="flex-1 space-y-1">
+        <nav className="flex-1 space-y-1 overflow-y-auto pr-1">
           <Link href="/admin" className={getLinkClass('/admin')}>
             <span className="material-symbols-outlined mr-3">dashboard</span>
             <span className="text-sm font-semibold">Dashboard Central</span>
@@ -115,10 +158,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           
           {rol === 'admin' && (
             <>
-
               <Link href="/admin/talleres" className={getLinkClass('/admin/talleres')}>
                 <span className="material-symbols-outlined mr-3">store</span>
                 <span className="text-sm font-semibold">Franquicias</span>
+              </Link>
+              <Link href="/admin/usuarios" className={getLinkClass('/admin/usuarios')}>
+                <span className="material-symbols-outlined mr-3">manage_accounts</span>
+                <span className="text-sm font-semibold">Usuarios y Accesos</span>
               </Link>
               <Link href="/admin/logs" className={getLinkClass('/admin/logs')}>
                 <span className="material-symbols-outlined mr-3">security</span>
@@ -131,6 +177,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </>
           )}
 
+          {rol === 'jefe' && (
+            <>
+              <Link href="/admin/usuarios" className={getLinkClass('/admin/usuarios')}>
+                <span className="material-symbols-outlined mr-3">manage_accounts</span>
+                <span className="text-sm font-semibold">Personal (Mecánicos)</span>
+              </Link>
+              <Link href="/admin/historico" className={getLinkClass('/admin/historico')}>
+                <span className="material-symbols-outlined mr-3">history</span>
+                <span className="text-sm font-semibold">Historial de mi Taller</span>
+              </Link>
+              <Link href="/admin/logs" className={getLinkClass('/admin/logs')}>
+                <span className="material-symbols-outlined mr-3">security</span>
+                <span className="text-sm font-semibold">Auditoría de Taller</span>
+              </Link>
+            </>
+          )}
+
           <Link href="/admin/ordenes" className={getLinkClass('/admin/ordenes')}>
             <span className="material-symbols-outlined mr-3">handyman</span>
             <span className="text-sm font-semibold">Operaciones (Kanban)</span>
@@ -138,6 +201,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {(rol === 'admin' || rol === 'jefe') && (
             <>
+              <Link href="/admin/tarifario" className={getLinkClass('/admin/tarifario')}>
+                <span className="material-symbols-outlined mr-3">fact_check</span>
+                <span className="text-sm font-semibold">Tarifario Servicios</span>
+              </Link>
               <Link href="/admin/inventario" className={getLinkClass('/admin/inventario')}>
                 <span className="material-symbols-outlined mr-3">inventory_2</span>
                 <span className="text-sm font-semibold">Bóveda & Inventario</span>
@@ -198,7 +265,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="flex items-center space-x-3 pl-6 border-l border-outline-variant/30">
               <div className="text-right">
                 <p className="text-sm font-bold text-on-surface leading-none">WorkshopPro</p>
-                <p className="text-[10px] text-on-surface-variant uppercase font-medium">Permisos: {rol}</p>
+                <p className="text-[10px] text-on-surface-variant uppercase font-medium">
+                  Permisos: {rol === 'admin' ? 'Super Administrador' : rol}
+                </p>
               </div>
               <img 
                 alt="User profile" 
