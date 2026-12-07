@@ -8,8 +8,8 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'WorkshopPro | Mecánico Pro',
-  description: 'Sistema Inteligente de Taller y Gestión de Reparaciones Automotrices.',
+  title: 'Mecánico Pro | Sistema de Gestión Automotriz',
+  description: 'Sistema integral multisucursal de gestión operativa, inventario y seguimiento vehicular en tiempo real.',
 }
 
 export default function RootLayout({

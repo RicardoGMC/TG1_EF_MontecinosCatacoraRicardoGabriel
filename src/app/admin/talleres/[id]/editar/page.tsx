@@ -32,6 +32,7 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [logoError, setLogoError] = useState('')
+  const [qrError, setQrError] = useState('')
 
   const [taller, setTaller] = useState({
     nombre: '',
@@ -42,6 +43,7 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
     redes_ig: '',
     redes_tk: '',
     logo_url: '',
+    qr_pago_url: '',
     rescate_24h: false
   })
   const [touched, setTouched] = useState({
@@ -70,6 +72,7 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
         redes_ig: t.redes_ig || '',
         redes_tk: t.redes_tk || '',
         logo_url: t.logo_url || '',
+        qr_pago_url: t.qr_pago_url || '',
         rescate_24h: t.rescate_24h || false
       })
     }
@@ -142,6 +145,38 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
      setSaving(false)
   }
 
+  const handleUploadQrPago = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return
+    const file = e.target.files[0]
+    const check = validateImageFile(file, false, 'El código QR de pagos')
+    if (!check.valid) {
+      setQrError(check.error)
+      return
+    }
+    setQrError('')
+    setSaving(true)
+    try {
+      const compressedFile = await imageCompression(file, { maxSizeMB: 0.4, maxWidthOrHeight: 1000 })
+      const fName = `qr-pagos/qr-${id}-${Date.now()}.jpg`
+      const { error: uploadError } = await supabase.storage.from('evidencias_autos').upload(fName, compressedFile)
+      if (uploadError) throw uploadError
+
+      const { data: { publicUrl } } = supabase.storage.from('evidencias_autos').getPublicUrl(fName)
+      setTaller(prev => ({ ...prev, qr_pago_url: publicUrl }))
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'QR cargado. Haz clic en Guardar Configuración.',
+        showConfirmButton: false,
+        timer: 2800
+      })
+    } catch (err: any) {
+      Swal.fire('Error al subir QR', err.message, 'error')
+    }
+    setSaving(false)
+  }
+
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault()
     setTouched({
@@ -165,6 +200,7 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
         redes_ig: taller.redes_ig.trim(),
         redes_tk: taller.redes_tk.trim(),
         logo_url: taller.logo_url,
+        qr_pago_url: taller.qr_pago_url || null,
         rescate_24h: taller.rescate_24h
     }
 
@@ -182,20 +218,20 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
   if (loading) return <div className="p-8"><span className="material-symbols-outlined animate-spin text-4xl text-outline">sync</span></div>
 
   return (
-    <div className="p-8 max-w-4xl mx-auto w-full">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full">
       <Link href="/admin/talleres" className="text-sm font-bold text-on-surface-variant flex items-center gap-1 hover:text-primary mb-6 transition-colors">
         <span className="material-symbols-outlined text-sm">arrow_back</span> Regresar a Franquicias
       </Link>
       
-      <div className="mb-8">
-         <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-2">Editor de Franquicia</h1>
+      <div className="mb-6 sm:mb-8">
+         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-2">Editor de Franquicia</h1>
          <p className="text-on-surface-variant font-medium text-sm">Configuración integral validada en tiempo real. Cada bloque requiere que los datos previos estén completos y correctos.</p>
       </div>
 
-      <form onSubmit={handleGuardar} noValidate className="space-y-8">
+      <form onSubmit={handleGuardar} noValidate className="space-y-6 sm:space-y-8">
          
          {/* SECCIÓN 1: Identidad Básica */}
-         <div className="bg-surface-container-lowest p-8 rounded-2xl border border-outline-variant/10 shadow-sm">
+         <div className="bg-surface-container-lowest p-4 sm:p-8 rounded-2xl border border-outline-variant/10 shadow-sm">
             <h2 className="text-lg font-black text-on-surface flex items-center gap-2 mb-6 pb-2 border-b border-outline-variant/10">
                <span className="material-symbols-outlined text-tertiary-fixed-dim">storefront</span> Identidad Base
             </h2>
@@ -253,15 +289,15 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
                 </div>
                 <div className={logoLocked ? 'opacity-60' : ''}>
                    <label className="text-[10px] uppercase font-black tracking-widest text-on-surface-variant mb-1 block">Logotipo (Actualización Subida)</label>
-                   <div className="flex items-center gap-4">
-                     {taller.logo_url ? <img src={taller.logo_url} className="w-12 h-12 rounded-lg object-contain bg-white border border-outline-variant/20" alt="Logo" /> : <div className="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-outline-variant"><span className="material-symbols-outlined">{logoLocked ? 'lock' : 'image'}</span></div>}
-                     <div className="flex-1">
+                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                     {taller.logo_url ? <img src={taller.logo_url} className="w-12 h-12 rounded-lg object-contain bg-white border border-outline-variant/20 shrink-0" alt="Logo" /> : <div className="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-outline-variant shrink-0"><span className="material-symbols-outlined">{logoLocked ? 'lock' : 'image'}</span></div>}
+                     <div className="w-full sm:flex-1 min-w-0">
                         <input
                           type="file"
                           accept="image/*"
                           onChange={handleUploadLogo}
                           disabled={saving || logoLocked}
-                          className="w-full bg-surface-container-low border border-outline-variant/20 rounded-lg text-sm text-on-surface py-2 px-2 disabled:cursor-not-allowed"
+                          className="w-full min-w-0 bg-surface-container-low border border-outline-variant/20 rounded-lg text-xs sm:text-sm text-on-surface py-2 px-2 disabled:cursor-not-allowed"
                         />
                      </div>
                    </div>
@@ -274,11 +310,43 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
                      error={logoError}
                    />
                 </div>
+
+                <div className={`md:col-span-2 pt-4 border-t border-outline-variant/10 ${logoLocked ? 'opacity-60' : ''}`}>
+                   <label className="text-[10px] uppercase font-black tracking-widest text-indigo-800 mb-2 block">
+                     Código QR para Cobros (Caja POS y Servicios del Taller)
+                   </label>
+                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                     {taller.qr_pago_url ? (
+                       <img
+                         src={taller.qr_pago_url}
+                         className="w-16 h-16 rounded-lg object-contain bg-white border border-indigo-200 p-1 shrink-0"
+                         alt="QR de Pago"
+                       />
+                     ) : (
+                       <div className="w-16 h-16 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
+                         <span className="material-symbols-outlined">{logoLocked ? 'lock' : 'qr_code_2'}</span>
+                       </div>
+                     )}
+                     <div className="w-full sm:flex-1 min-w-0">
+                       <input
+                         type="file"
+                         accept="image/*"
+                         onChange={handleUploadQrPago}
+                         disabled={saving || logoLocked}
+                         className="w-full min-w-0 bg-surface-container-low border border-outline-variant/20 rounded-lg text-xs sm:text-sm text-on-surface py-2 px-2 disabled:cursor-not-allowed"
+                       />
+                       <p className="text-[11px] text-on-surface-variant mt-1">
+                         Se mostrará automáticamente al seleccionar «Transferencia QR» en Caja POS y en Órdenes de Servicio.
+                       </p>
+                     </div>
+                   </div>
+                   {qrError && <p className="text-xs text-error font-bold mt-1">{qrError}</p>}
+                </div>
             </div>
          </div>
 
          {/* SECCIÓN 2: Mapas y Localización */}
-         <div className="bg-surface-container-lowest p-8 rounded-2xl border border-outline-variant/10 shadow-sm relative overflow-hidden">
+         <div className="bg-surface-container-lowest p-4 sm:p-8 rounded-2xl border border-outline-variant/10 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 top-0 w-32 h-32 bg-blue-500/5 blur-3xl rounded-full pointer-events-none"></div>
             <h2 className="text-lg font-black text-on-surface flex items-center gap-2 mb-6 pb-2 border-b border-outline-variant/10">
                <span className="material-symbols-outlined text-blue-500">pin_drop</span> 3. Geolocalización
@@ -366,7 +434,7 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
          </div>
 
          {/* SECCIÓN 3: Redes Sociales */}
-         <div className="bg-surface-container-lowest p-8 rounded-2xl border border-outline-variant/10 shadow-sm">
+         <div className="bg-surface-container-lowest p-4 sm:p-8 rounded-2xl border border-outline-variant/10 shadow-sm">
             <h2 className="text-lg font-black text-on-surface flex items-center gap-2 mb-6 pb-2 border-b border-outline-variant/10">
                <span className="material-symbols-outlined text-pink-500">public</span> 4. Presencia Digital (URLs en Orden)
             </h2>
@@ -454,7 +522,7 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
 
          {/* SECCIÓN 4: Swiches Especiales */}
          <div
-           className={`bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/10 shadow-sm flex items-center gap-4 transition-colors ${logoLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50'}`}
+           className={`bg-surface-container-lowest p-4 sm:p-6 rounded-2xl border border-outline-variant/10 shadow-sm flex items-start sm:items-center gap-4 transition-colors ${logoLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50'}`}
            onClick={() => {
              if (!logoLocked) setTaller({ ...taller, rescate_24h: !taller.rescate_24h })
            }}
@@ -467,12 +535,12 @@ export default function EditarTallerIntegral({ params }: { params: Promise<{ id:
          </div>
 
          {/* Submit Action */}
-         <div className="pt-4 flex justify-end gap-4">
-             <Link href="/admin/talleres" className="px-8 py-3 rounded-xl border border-outline-variant text-on-surface font-bold hover:bg-surface-container transition-colors">Cancelar</Link>
+         <div className="pt-4 flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4">
+             <Link href="/admin/talleres" className="w-full sm:w-auto text-center px-8 py-3 rounded-xl border border-outline-variant text-on-surface font-bold hover:bg-surface-container transition-colors">Cancelar</Link>
              <button
                disabled={!canSave}
                type="submit"
-               className="px-10 py-3 rounded-xl bg-primary text-on-primary font-black tracking-tight text-lg shadow-xl shadow-primary/20 hover:bg-on-primary-fixed active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+               className="w-full sm:w-auto justify-center px-8 sm:px-10 py-3 rounded-xl bg-primary text-on-primary font-black tracking-tight text-base sm:text-lg shadow-xl shadow-primary/20 hover:bg-on-primary-fixed active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
              >
                  {saving ? <span className="material-symbols-outlined animate-spin text-sm">sync</span> : <span className="material-symbols-outlined text-sm">save</span>}
                  Guardar Configuración

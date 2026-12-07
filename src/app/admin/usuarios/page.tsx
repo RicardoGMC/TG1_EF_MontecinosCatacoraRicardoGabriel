@@ -500,14 +500,17 @@ export default function AdministracionUsuariosPage() {
     )
   }
 
+  // Ocultar rol 'soporte' hasta nuevo aviso (se conserva en BD pero no aparece en interfaz)
+  const usuariosVisibles = usuarios.filter(u => u.rol !== 'soporte')
+
   // Métricas superiores
-  const totalUsuarios = usuarios.length
-  const totalActivos = usuarios.filter(u => u.usuario_activo).length
-  const totalInactivos = usuarios.filter(u => !u.usuario_activo).length
-  const totalConPortal = usuarios.filter(u => u.acceso_portal_efectivo).length
+  const totalUsuarios = usuariosVisibles.length
+  const totalActivos = usuariosVisibles.filter(u => u.usuario_activo).length
+  const totalInactivos = usuariosVisibles.filter(u => !u.usuario_activo).length
+  const totalConPortal = usuariosVisibles.filter(u => u.acceso_portal_efectivo).length
 
   // Filtrado combinado
-  const usuariosFiltrados = usuarios.filter(u => {
+  const usuariosFiltrados = usuariosVisibles.filter(u => {
     const term = busqueda.trim().toLowerCase()
     const matchText =
       !term ||
@@ -524,7 +527,7 @@ export default function AdministracionUsuariosPage() {
       (filtroUsuario === 'activos' && u.usuario_activo) ||
       (filtroUsuario === 'inactivos' && !u.usuario_activo)
 
-    const isGlobalUser = !u.taller_id && (u.rol === 'admin' || u.rol === 'soporte')
+    const isGlobalUser = !u.taller_id && u.rol === 'admin'
 
     const matchBranchStatus =
       filtroSucursalEstado === 'todas' ||
@@ -580,7 +583,7 @@ export default function AdministracionUsuariosPage() {
   }
 
   const renderSucursalBadge = (u: UsuarioDirectorio) => {
-    const isGlobalRole = u.rol === 'admin' || u.rol === 'soporte'
+    const isGlobalRole = u.rol === 'admin'
 
     if (!u.taller_id || !u.taller_nombre) {
       if (isGlobalRole) {
@@ -648,7 +651,7 @@ export default function AdministracionUsuariosPage() {
   }
 
   return (
-    <div className="p-8 max-w-[1440px] mx-auto w-full space-y-8">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto w-full space-y-6 sm:space-y-8">
       {/* Encabezado */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -658,11 +661,11 @@ export default function AdministracionUsuariosPage() {
             </span>
             {isSuperAdmin ? 'Módulo Super Administrador' : `Jefe de Taller • ${miTallerNombre || 'Mi Sede'}`}
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
-            <span className="material-symbols-outlined text-4xl text-primary">manage_accounts</span>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
+            <span className="material-symbols-outlined text-2xl sm:text-4xl text-primary">manage_accounts</span>
             {isSuperAdmin ? 'Administración de Usuarios' : 'Personal de mi Sucursal'}
           </h1>
-          <p className="text-on-surface-variant font-medium">
+          <p className="text-sm sm:text-base text-on-surface-variant font-medium">
             {isSuperAdmin
               ? 'Gestiona roles, información personal, pertenencia y estado de sucursal, contraseñas e ingreso al portal.'
               : 'Registra usuarios con rol Mecánico para tu taller y administra su acceso operativo.'}
@@ -672,7 +675,7 @@ export default function AdministracionUsuariosPage() {
         <button
           type="button"
           onClick={() => setShowCreate(prev => !prev)}
-          className="px-6 py-3 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary text-sm font-black tracking-tight active:scale-95 transition-all flex items-center gap-2 shadow-sm"
+          className="w-full md:w-auto justify-center px-6 py-3 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary text-sm font-black tracking-tight active:scale-95 transition-all flex items-center gap-2 shadow-sm"
         >
           <span className="material-symbols-outlined text-lg">{showCreate ? 'close' : 'person_add'}</span>
           {showCreate ? 'Cerrar Registro' : isJefe ? 'Nuevo Mecánico' : 'Nuevo Usuario'}
@@ -686,7 +689,7 @@ export default function AdministracionUsuariosPage() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="bg-surface-container-lowest p-6 rounded-2xl border border-primary/20 shadow-md"
+            className="bg-surface-container-lowest p-4 sm:p-6 rounded-2xl border border-primary/20 shadow-md"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-outline-variant/15">
               <h2 className="text-lg font-black text-on-surface flex items-center gap-2">
@@ -700,7 +703,7 @@ export default function AdministracionUsuariosPage() {
               )}
             </div>
 
-            <form onSubmit={handleCrearUsuario} noValidate className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
+            <form onSubmit={handleCrearUsuario} noValidate className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
               <div>
                 <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">
                   1. Nombre Completo *
@@ -815,7 +818,7 @@ export default function AdministracionUsuariosPage() {
                         setNuevoForm({
                           ...nuevoForm,
                           rol: nextRol,
-                          taller_id: nextRol === 'admin' || nextRol === 'soporte' ? '' : nuevoForm.taller_id
+                          taller_id: nextRol === 'admin' ? '' : nuevoForm.taller_id
                         })
                         setTouchedCreate(prev => ({ ...prev, rol: true }))
                       }}
@@ -827,7 +830,6 @@ export default function AdministracionUsuariosPage() {
                       <option value="">-- Seleccionar rol --</option>
                       <option value="mecanico">Mecánico</option>
                       <option value="jefe">Jefe de Taller</option>
-                      <option value="soporte">Soporte</option>
                       <option value="admin">Super Administrador</option>
                     </select>
                     <FieldFeedback
@@ -900,10 +902,10 @@ export default function AdministracionUsuariosPage() {
       </AnimatePresence>
 
       {/* Tarjetas KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <div className="bg-surface-container-lowest p-5 rounded-2xl border-l-4 border-l-slate-700 border border-outline-variant/10 shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Total Usuarios</p>
-          <p className="text-3xl font-black font-mono text-on-surface mt-2">{totalUsuarios}</p>
+          <p className="text-2xl sm:text-3xl font-black font-mono text-on-surface mt-2">{totalUsuarios}</p>
           <p className="text-xs text-on-surface-variant mt-1">
             {isSuperAdmin ? 'Registrados en la plataforma' : 'Asignados a tu sucursal'}
           </p>
@@ -911,25 +913,25 @@ export default function AdministracionUsuariosPage() {
 
         <div className="bg-surface-container-lowest p-5 rounded-2xl border-l-4 border-l-emerald-600 border border-outline-variant/10 shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Usuarios Activos</p>
-          <p className="text-3xl font-black font-mono text-emerald-700 mt-2">{totalActivos}</p>
+          <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-700 mt-2">{totalActivos}</p>
           <p className="text-xs text-emerald-700 font-semibold mt-1">Cuentas habilitadas</p>
         </div>
 
         <div className="bg-surface-container-lowest p-5 rounded-2xl border-l-4 border-l-error border border-outline-variant/10 shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Usuarios Desactivados</p>
-          <p className="text-3xl font-black font-mono text-error mt-2">{totalInactivos}</p>
+          <p className="text-2xl sm:text-3xl font-black font-mono text-error mt-2">{totalInactivos}</p>
           <p className="text-xs text-error font-semibold mt-1">Ingreso revocado</p>
         </div>
 
         <div className="bg-surface-container-lowest p-5 rounded-2xl border-l-4 border-l-blue-600 border border-outline-variant/10 shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Con Ingreso al Portal</p>
-          <p className="text-3xl font-black font-mono text-blue-700 mt-2">{totalConPortal}</p>
+          <p className="text-2xl sm:text-3xl font-black font-mono text-blue-700 mt-2">{totalConPortal}</p>
           <p className="text-xs text-on-surface-variant mt-1">Cuenta activa + alcance vigente</p>
         </div>
       </div>
 
       {/* Barra de Búsqueda y Filtros */}
-      <div className={`bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/10 shadow-sm grid grid-cols-1 ${isSuperAdmin ? 'md:grid-cols-5' : 'md:grid-cols-3'} gap-3`}>
+      <div className={`bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/10 shadow-sm grid grid-cols-1 sm:grid-cols-2 ${isSuperAdmin ? 'xl:grid-cols-5' : 'lg:grid-cols-3'} gap-3`}>
         <div className="relative">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-sm">search</span>
           <input
@@ -950,7 +952,6 @@ export default function AdministracionUsuariosPage() {
           {isSuperAdmin && <option value="admin">Super Administrador</option>}
           <option value="jefe">Jefe de Taller</option>
           <option value="mecanico">Mecánico</option>
-          {isSuperAdmin && <option value="soporte">Soporte</option>}
         </select>
 
         <select
@@ -1016,7 +1017,7 @@ export default function AdministracionUsuariosPage() {
                 const isSelf = u.id === currentUserId
                 const isBusy = actionId === u.id
                 const jefeRestricted = isJefe && u.rol !== 'mecanico'
-                const isGlobalRole = u.rol === 'admin' || u.rol === 'soporte'
+                const isGlobalRole = u.rol === 'admin'
 
                 return (
                   <tr
@@ -1218,10 +1219,10 @@ export default function AdministracionUsuariosPage() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="bg-surface-container-lowest w-full max-w-lg rounded-2xl border border-outline-variant/20 shadow-2xl overflow-hidden"
             >
-              <div className="px-6 py-4 bg-surface-container-high border-b border-outline-variant/15 flex items-center justify-between">
+              <div className="px-4 sm:px-6 py-4 bg-surface-container-high border-b border-outline-variant/15 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary">edit_square</span>
-                  <h3 className="text-lg font-black text-on-surface">Editar Información del Usuario</h3>
+                  <h3 className="text-base sm:text-lg font-black text-on-surface">Editar Información del Usuario</h3>
                 </div>
                 <button
                   type="button"
@@ -1232,7 +1233,7 @@ export default function AdministracionUsuariosPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleGuardarEdicion} noValidate className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              <form onSubmit={handleGuardarEdicion} noValidate className="p-4 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
                 <div>
                   <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">
                     1. Correo Electrónico de Acceso *
@@ -1283,7 +1284,6 @@ export default function AdministracionUsuariosPage() {
                     >
                       <option value="mecanico">Mecánico</option>
                       {isSuperAdmin && <option value="jefe">Jefe de Taller</option>}
-                      {isSuperAdmin && <option value="soporte">Soporte Técnico</option>}
                       {isSuperAdmin && <option value="admin">Super Administrador</option>}
                     </select>
                   </div>
@@ -1469,10 +1469,10 @@ export default function AdministracionUsuariosPage() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="bg-surface-container-lowest w-full max-w-md rounded-2xl border border-outline-variant/20 shadow-2xl overflow-hidden"
             >
-              <div className="px-6 py-4 bg-surface-container-high border-b border-outline-variant/15 flex items-center justify-between">
+              <div className="px-4 sm:px-6 py-4 bg-surface-container-high border-b border-outline-variant/15 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-amber-600">key</span>
-                  <h3 className="text-lg font-black text-on-surface">Cambiar Contraseña</h3>
+                  <h3 className="text-base sm:text-lg font-black text-on-surface">Cambiar Contraseña</h3>
                 </div>
                 <button
                   type="button"
@@ -1483,11 +1483,11 @@ export default function AdministracionUsuariosPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleGuardarPassword} noValidate className="p-6 space-y-4">
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-2">
-                  <div>
+              <form onSubmit={handleGuardarPassword} noValidate className="p-4 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Cuenta Objetivo</p>
-                    <p className="text-sm font-bold text-on-surface">{pwdTarget.email}</p>
+                    <p className="text-sm font-bold text-on-surface break-all">{pwdTarget.email}</p>
                   </div>
                   {renderRolBadge(pwdTarget.rol)}
                 </div>

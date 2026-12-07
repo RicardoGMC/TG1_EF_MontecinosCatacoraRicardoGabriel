@@ -119,17 +119,17 @@ export default function GastosPage() {
   }
 
   return (
-    <div className="p-8 max-w-6xl mx-auto w-full">
-      <div className="mb-8">
-        <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
-          <span className="material-symbols-outlined text-4xl text-error">trending_down</span> Carga de Egresos
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
+          <span className="material-symbols-outlined text-2xl sm:text-4xl text-error">trending_down</span> Carga de Egresos
         </h1>
-        <p className="text-on-surface-variant font-medium">Registra los pagos fijos, herramientas y suministros operativos del Taller paso a paso.</p>
+        <p className="text-sm sm:text-base text-on-surface-variant font-medium">Registra los pagos fijos, herramientas y suministros operativos del Taller paso a paso.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-1">
-           <form onSubmit={handleSubmit} noValidate className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/10 shadow-sm space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="lg:col-span-1">
+           <form onSubmit={handleSubmit} noValidate className="bg-surface-container-lowest p-4 sm:p-6 rounded-2xl border border-outline-variant/10 shadow-sm space-y-4">
               <h2 className="font-black text-lg text-on-surface pb-2 border-b border-outline-variant/10">Declarar Factura / Recibo</h2>
               
               {rol === 'admin' && (
@@ -182,7 +182,7 @@ export default function GastosPage() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">2. Monto a Restar ($ - Solo Números) *</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1 block">2. Monto a Restar (Bs. - Solo Números) *</label>
                 <input
                   required
                   min="0.01"
@@ -233,7 +233,7 @@ export default function GastosPage() {
                 />
                 <FieldFeedback
                   locked={fechaLocked}
-                  lockedBy="Monto a Restar ($)"
+                  lockedBy="Monto a Restar (Bs.)"
                   touched={touched.fecha_gasto}
                   hasValue={form.fecha_gasto.length > 0}
                   valid={fechaCheck.valid}
@@ -280,16 +280,16 @@ export default function GastosPage() {
            </form>
         </div>
 
-        <div className="md:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-4">
            {loading ? <div className="text-center p-8"><span className="material-symbols-outlined animate-spin text-4xl text-outline">sync</span></div> : (
-              <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm overflow-hidden">
+              <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm overflow-hidden overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="bg-surface-container-high border-b border-outline-variant/10">
                      <tr>
-                       <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Info Gasto</th>
-                       {rol === 'admin' && <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Sede</th>}
-                       <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Monto Extraído</th>
-                       <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant hidden md:table-cell">Fecha Registro</th>
+                       <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Info Gasto</th>
+                       {rol === 'admin' && <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Sede</th>}
+                       <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant whitespace-nowrap">Monto Extraído</th>
+                       <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant hidden md:table-cell">Fecha Registro</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant/10">
@@ -297,13 +297,14 @@ export default function GastosPage() {
                        <tr><td colSpan={4} className="p-8 text-center text-sm font-medium text-outline">Sin egresos declarados recientemente.</td></tr>
                      ) : gastos.map(g => (
                        <tr key={g.id} className="hover:bg-surface-container-low transition-colors">
-                          <td className="px-6 py-4">
+                          <td className="px-4 sm:px-6 py-4">
                             <span className="text-sm font-bold text-on-surface">{g.concepto}</span>
                             <p className="text-[10px] text-on-surface-variant font-medium mt-1 uppercase max-w-[200px] truncate">{g.detalles || 'Sin detalles'}</p>
+                            <span className="block md:hidden font-mono text-[10px] text-outline mt-1">{g.fecha_gasto}</span>
                           </td>
-                          {rol === 'admin' && <td className="px-6 py-4 text-xs font-bold text-slate-600">{g.talleres?.nombre}</td>}
-                          <td className="px-6 py-4 text-error font-black font-mono">-${Number(g.monto).toFixed(2)}</td>
-                          <td className="px-6 py-4 text-xs text-on-surface-variant hidden md:table-cell font-mono">{g.fecha_gasto}</td>
+                          {rol === 'admin' && <td className="px-4 sm:px-6 py-4 text-xs font-bold text-slate-600">{g.talleres?.nombre}</td>}
+                          <td className="px-4 sm:px-6 py-4 text-error font-black font-mono whitespace-nowrap">-Bs. {Number(g.monto).toFixed(2)}</td>
+                          <td className="px-4 sm:px-6 py-4 text-xs text-on-surface-variant hidden md:table-cell font-mono whitespace-nowrap">{g.fecha_gasto}</td>
                        </tr>
                      ))}
                   </tbody>

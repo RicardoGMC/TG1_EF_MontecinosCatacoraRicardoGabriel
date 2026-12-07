@@ -326,7 +326,7 @@ export default function TarifarioServiciosPage() {
   const categoriasConServicios = Array.from(new Set(servicios.map(s => s.categoria)))
 
   return (
-    <div className="p-8 max-w-7xl mx-auto w-full space-y-8">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6 sm:space-y-8">
       {/* Encabezado */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -334,25 +334,25 @@ export default function TarifarioServiciosPage() {
             <span className="material-symbols-outlined text-xs">price_check</span>
             Catálogo Estandarizado de Mano de Obra
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
-            <span className="material-symbols-outlined text-4xl text-primary">fact_check</span>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
+            <span className="material-symbols-outlined text-2xl sm:text-4xl text-primary">fact_check</span>
             Tarifario Oficial de Servicios
           </h1>
-          <p className="text-on-surface-variant font-medium">
+          <p className="text-sm sm:text-base text-on-surface-variant font-medium">
             Define los precios fijos o por puntos revisados que se marcarán con check en las órdenes de reparación.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 w-full md:w-auto">
           {rol === 'admin' && talleres.length > 0 && (
-            <div>
+            <div className="w-full sm:w-auto">
               <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant block mb-1">
                 Taller / Sucursal
               </label>
               <select
                 value={tallerId}
                 onChange={e => setTallerId(e.target.value)}
-                className="px-3 py-2.5 bg-surface-container-low border border-outline-variant/30 rounded-xl text-sm font-bold text-primary outline-none"
+                className="w-full sm:w-auto px-3 py-2.5 bg-surface-container-low border border-outline-variant/30 rounded-xl text-sm font-bold text-primary outline-none"
               >
                 {talleres.map(t => (
                   <option key={t.id} value={t.id}>{t.nombre}</option>
@@ -365,7 +365,7 @@ export default function TarifarioServiciosPage() {
             type="button"
             disabled={saving || !tallerId}
             onClick={handleCargarPlantilla}
-            className="px-4 py-2.5 rounded-xl bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+            className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-sm">auto_awesome</span>
             Cargar Tarifario Base
@@ -373,13 +373,13 @@ export default function TarifarioServiciosPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">
         {/* Formulario Lateral (Validación Secuencial en Tiempo Real) */}
         <div className="xl:col-span-4">
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/15 shadow-sm space-y-4 sticky top-24"
+            className="bg-surface-container-lowest p-4 sm:p-6 rounded-2xl border border-outline-variant/15 shadow-sm space-y-4 xl:sticky xl:top-24"
           >
             <div className="flex items-center justify-between pb-2 border-b border-outline-variant/10">
               <h2 className="font-black text-lg text-on-surface flex items-center gap-2">
@@ -503,7 +503,7 @@ export default function TarifarioServiciosPage() {
 
             <div>
               <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">
-                4. {form.cobra_por_punto ? 'Precio por Cada Punto ($)' : 'Precio de Mano de Obra ($)'} *
+                4. {form.cobra_por_punto ? 'Precio por Cada Punto (Bs.)' : 'Precio de Mano de Obra (Bs.)'} *
               </label>
               <input
                 type="number"
@@ -647,64 +647,66 @@ export default function TarifarioServiciosPage() {
                       <span className="text-[10px] font-mono text-slate-300">{items.length} servicio(s)</span>
                     </div>
 
-                    <table className="w-full text-left">
-                      <thead className="bg-surface-container-high border-b border-outline-variant/15">
-                        <tr>
-                          <th className="px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Servicio</th>
-                          <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cobro</th>
-                          <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Precio</th>
-                          <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-outline-variant/10">
-                        {items.map(srv => (
-                          <tr key={srv.id} className="hover:bg-surface-container-low transition-colors">
-                            <td className="px-5 py-3.5">
-                              <p className="text-sm font-bold text-on-surface">{srv.nombre_servicio}</p>
-                              {srv.cobra_por_punto && srv.puntos_sugeridos.length > 0 && (
-                                <p className="text-[10px] text-blue-700 font-semibold mt-0.5">
-                                  Puntos: {srv.puntos_sugeridos.join(' • ')}
-                                </p>
-                              )}
-                            </td>
-                            <td className="px-4 py-3.5">
-                              {srv.cobra_por_punto ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
-                                  <span className="material-symbols-outlined text-[12px]">checklist</span>
-                                  Por Punto
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-700">
-                                  Fijo
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3.5 text-right font-mono font-black text-base text-emerald-700 whitespace-nowrap">
-                              ${Number(srv.precio).toFixed(2)}
-                              {srv.cobra_por_punto && <span className="text-[10px] text-blue-700 font-bold"> /pto</span>}
-                            </td>
-                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => handleEdit(srv)}
-                                title="Editar servicio"
-                                className="p-1.5 text-outline hover:text-primary transition-colors"
-                              >
-                                <span className="material-symbols-outlined text-base">edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(srv.id)}
-                                title="Eliminar servicio"
-                                className="p-1.5 text-outline hover:text-error transition-colors ml-1"
-                              >
-                                <span className="material-symbols-outlined text-base">delete</span>
-                              </button>
-                            </td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left">
+                        <thead className="bg-surface-container-high border-b border-outline-variant/15">
+                          <tr>
+                            <th className="px-4 sm:px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Servicio</th>
+                            <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant whitespace-nowrap">Cobro</th>
+                            <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right whitespace-nowrap">Precio</th>
+                            <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right whitespace-nowrap">Acciones</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-outline-variant/10">
+                          {items.map(srv => (
+                            <tr key={srv.id} className="hover:bg-surface-container-low transition-colors">
+                              <td className="px-4 sm:px-5 py-3.5 min-w-[200px]">
+                                <p className="text-sm font-bold text-on-surface">{srv.nombre_servicio}</p>
+                                {srv.cobra_por_punto && srv.puntos_sugeridos.length > 0 && (
+                                  <p className="text-[10px] text-blue-700 font-semibold mt-0.5">
+                                    Puntos: {srv.puntos_sugeridos.join(' • ')}
+                                  </p>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                {srv.cobra_por_punto ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
+                                    <span className="material-symbols-outlined text-[12px]">checklist</span>
+                                    Por Punto
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-700">
+                                    Fijo
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 text-right font-mono font-black text-sm sm:text-base text-emerald-700 whitespace-nowrap">
+                                Bs. {Number(srv.precio).toFixed(2)}
+                                {srv.cobra_por_punto && <span className="text-[10px] text-blue-700 font-bold"> /pto</span>}
+                              </td>
+                              <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEdit(srv)}
+                                  title="Editar servicio"
+                                  className="p-1.5 text-outline hover:text-primary transition-colors"
+                                >
+                                  <span className="material-symbols-outlined text-base">edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(srv.id)}
+                                  title="Eliminar servicio"
+                                  className="p-1.5 text-outline hover:text-error transition-colors ml-1"
+                                >
+                                  <span className="material-symbols-outlined text-base">delete</span>
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )
               })}

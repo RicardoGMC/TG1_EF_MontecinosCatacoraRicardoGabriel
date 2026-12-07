@@ -113,7 +113,7 @@ export default function HistoricoVehiculosPage() {
   })
 
   return (
-    <div className="p-8 max-w-7xl mx-auto w-full space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between pb-4 border-b border-outline-variant/10 gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200 text-slate-800 text-[10px] font-black uppercase tracking-widest mb-2">
@@ -122,11 +122,11 @@ export default function HistoricoVehiculosPage() {
             </span>
             {isSuperAdmin ? 'Bóveda Global de Franquicias' : `Bóveda de mi Taller • ${miTallerNombre}`}
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
-            <span className="material-symbols-outlined text-4xl text-slate-700">history</span>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
+            <span className="material-symbols-outlined text-2xl sm:text-4xl text-slate-700">history</span>
             {isSuperAdmin ? 'Registros Generales' : 'Historial de Vehículos'}
           </h1>
-          <p className="text-on-surface-variant font-medium">
+          <p className="text-sm sm:text-base text-on-surface-variant font-medium">
             {isSuperAdmin
               ? 'Bóveda histórica de todos los vehículos atendidos en la red de franquicias.'
               : 'Registro histórico de todos los autos y motocicletas atendidos en tu sucursal.'}
@@ -224,7 +224,7 @@ export default function HistoricoVehiculosPage() {
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    <span className="text-sm font-mono font-black text-green-700">${Number(ord.total_calculado).toFixed(2)}</span>
+                    <span className="text-sm font-mono font-black text-green-700">Bs. {Number(ord.total_calculado).toFixed(2)}</span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <Link href={`/admin/ordenes/${ord.id}`} className="text-primary font-bold text-xs uppercase tracking-widest hover:underline flex items-center justify-end gap-1">

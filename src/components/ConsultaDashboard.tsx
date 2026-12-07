@@ -13,9 +13,15 @@ function sanitizeText(str: string) {
 }
 
 const ESTADOS = ['revision', 'reparacion', 'listo', 'entregado']
+const ETIQUETAS_ESTADO: Record<string, string> = {
+  revision: 'En Revisión',
+  reparacion: 'En Reparación',
+  listo: 'Listo',
+  entregado: 'Entregado'
+}
 
 export default function ConsultaDashboard({ orderData }: { orderData: any }) {
-  const { orden, taller_nombre, repuestos = [], servicios = [], evidencias = [] } = orderData
+  const { orden, taller_nombre, taller_qr_url, repuestos = [], servicios = [], evidencias = [] } = orderData
   const currentStateIndex = ESTADOS.indexOf(orden.estado)
 
   const repuestosTotal = repuestos.reduce(
@@ -32,14 +38,14 @@ export default function ConsultaDashboard({ orderData }: { orderData: any }) {
   return (
     <div className="bg-surface font-body text-on-surface antialiased min-h-screen">
       {/* TopAppBar */}
-      <header className="fixed top-0 right-0 left-0 z-30 glass-header flex items-center justify-between px-8 py-4 shadow-xl shadow-slate-900/5">
+      <header className="fixed top-0 right-0 left-0 z-30 glass-header flex items-center justify-between px-4 sm:px-8 py-3.5 shadow-xl shadow-slate-900/5">
         <div className="flex items-center gap-2">
           <div className="w-10 h-10 bg-primary-container rounded flex items-center justify-center text-on-primary-container">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>precision_manufacturing</span>
           </div>
           <div>
-            <p className="text-sm font-bold text-on-surface leading-none">WorkshopPro</p>
-            <p className="text-[10px] text-on-surface-variant uppercase font-medium">Customer Portal</p>
+            <p className="text-sm font-bold text-on-surface leading-none">Mecánico Pro</p>
+            <p className="text-[10px] text-on-surface-variant uppercase font-medium">Portal del Cliente</p>
           </div>
         </div>
         <Link href="/">
@@ -47,22 +53,22 @@ export default function ConsultaDashboard({ orderData }: { orderData: any }) {
         </Link>
       </header>
       
-      <main className="p-8 pt-28 space-y-12 max-w-7xl mx-auto">
-        <div className="flex items-end justify-between">
+      <main className="p-4 sm:p-8 pt-24 sm:pt-28 space-y-8 sm:space-y-12 max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-            <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1">Dossier: {orden.placa}</h1>
-            <p className="text-on-surface-variant font-medium">Propietario: {sanitizedCliente} | Administrado por: {taller_nombre}</p>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tighter text-on-surface mb-1 break-words">Expediente: {orden.placa}</h1>
+            <p className="text-xs sm:text-base text-on-surface-variant font-medium">Propietario: {sanitizedCliente} | Administrado por: {taller_nombre}</p>
           </motion.div>
         </div>
 
         {/* Timeline Stepper */}
         <motion.div 
-          className="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/10 industrial-shadow"
+          className="bg-surface-container-lowest p-4 sm:p-8 rounded-xl border border-outline-variant/10 industrial-shadow"
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
         >
-          <h3 className="text-xl font-bold text-on-surface tracking-tight mb-8">Estado Operativo</h3>
-          <div className="relative flex justify-between items-center mb-4">
-            <div className="absolute left-0 right-0 h-1 bg-surface-container-high z-0 top-6"></div>
+          <h3 className="text-lg sm:text-xl font-bold text-on-surface tracking-tight mb-6 sm:mb-8">Estado Operativo</h3>
+          <div className="relative flex justify-between items-start sm:items-center mb-2 sm:mb-4 gap-1">
+            <div className="absolute left-4 right-4 sm:left-0 sm:right-0 h-1 bg-surface-container-high z-0 top-4 sm:top-6"></div>
             {ESTADOS.map((estado, idx) => {
               const isCompleted = idx < currentStateIndex
               const isActive = idx === currentStateIndex
@@ -71,28 +77,30 @@ export default function ConsultaDashboard({ orderData }: { orderData: any }) {
               let colorLine = "text-on-surface-variant"
               
               if (isActive) {
-                markerClass = "bg-primary-container text-on-primary-container border-primary shadow-lg ring-4 ring-primary-container/20 scale-110"
+                markerClass = "bg-primary-container text-on-primary-container border-primary shadow-lg ring-4 ring-primary-container/20 scale-105 sm:scale-110"
                 colorLine = "text-on-primary-container font-black"
               } else if (isCompleted) {
                 markerClass = "bg-green-100 text-green-700 border-green-500"
               }
 
               return (
-                <div key={estado} className="relative z-10 flex flex-col items-center gap-2">
-                  <div className={`w-12 h-12 rounded-full border flex justify-center items-center font-bold transition-all ${markerClass}`}>
-                    {isCompleted ? <span className="material-symbols-outlined text-sm font-bold">check</span> : idx + 1}
+                <div key={estado} className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2 flex-1">
+                  <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-full border flex justify-center items-center text-xs sm:text-base font-bold transition-all ${markerClass}`}>
+                    {isCompleted ? <span className="material-symbols-outlined text-xs sm:text-sm font-bold">check</span> : idx + 1}
                   </div>
-                  <span className={`text-[11px] uppercase tracking-widest ${colorLine}`}>{estado}</span>
+                  <span className={`text-[9px] sm:text-[11px] text-center uppercase tracking-wider sm:tracking-widest leading-tight ${colorLine}`}>
+                    {ETIQUETAS_ESTADO[estado] || estado}
+                  </span>
                 </div>
               )
             })}
           </div>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
           {/* Financial Breakdown */}
           <motion.div 
-            className="lg:col-span-2 bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/10 industrial-shadow flex flex-col justify-between"
+            className="lg:col-span-2 bg-surface-container-lowest p-4 sm:p-8 rounded-xl border border-outline-variant/10 industrial-shadow flex flex-col justify-between min-w-0"
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
           >
             <div>
@@ -100,63 +108,63 @@ export default function ConsultaDashboard({ orderData }: { orderData: any }) {
               <p className="text-xs text-on-surface-variant font-medium">Detalle desglosado de Servicios de Mano de Obra y Repuestos</p>
             </div>
             
-            <div className="mt-8">
+            <div className="mt-6 sm:mt-8 overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-surface-container-high">
                   <tr>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase text-on-surface-variant rounded-tl-lg">Concepto / Servicio / Pieza</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase text-on-surface-variant w-36 text-right rounded-tr-lg">Subtotal</th>
+                    <th className="px-3 sm:px-6 py-3 sm:py-4 text-[10px] font-black uppercase text-on-surface-variant rounded-tl-lg">Concepto / Servicio / Pieza</th>
+                    <th className="px-3 sm:px-6 py-3 sm:py-4 text-[10px] font-black uppercase text-on-surface-variant w-28 sm:w-36 text-right rounded-tr-lg">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-container">
                   {servicios.length > 0 ? (
                     servicios.map((s: any) => (
                       <tr key={s.id} className="hover:bg-surface-container-low transition-colors">
-                        <td className="px-6 py-4 text-sm font-medium text-on-surface">
+                        <td className="px-3 sm:px-6 py-4 text-sm font-medium text-on-surface">
                           <span className="text-[10px] font-black uppercase tracking-wider text-primary block">
                             Mano de Obra • {s.categoria}
                           </span>
                           {s.nombre_servicio}
                           {s.cobra_por_punto && (
                             <span className="block text-xs text-blue-700 font-semibold mt-0.5">
-                              {s.cantidad_puntos} punto(s) revisado(s) × ${Number(s.precio_unitario).toFixed(2)}
+                              {s.cantidad_puntos} punto(s) revisado(s) × Bs. {Number(s.precio_unitario).toFixed(2)}
                               {Array.isArray(s.puntos_marcados) && s.puntos_marcados.length > 0
                                 ? ` (${s.puntos_marcados.join(', ')})`
                                 : ''}
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-sm font-bold text-on-surface text-right font-mono">
-                          ${Number(s.subtotal).toFixed(2)}
+                        <td className="px-3 sm:px-6 py-4 text-sm font-bold text-on-surface text-right font-mono whitespace-nowrap">
+                          Bs. {Number(s.subtotal).toFixed(2)}
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr className="hover:bg-surface-container-low transition-colors">
-                      <td className="px-6 py-4 text-sm font-medium text-on-surface">Mano de Obra</td>
-                      <td className="px-6 py-4 text-sm font-bold text-on-surface text-right font-mono">${manoObraTotal.toFixed(2)}</td>
+                      <td className="px-3 sm:px-6 py-4 text-sm font-medium text-on-surface">Mano de Obra</td>
+                      <td className="px-3 sm:px-6 py-4 text-sm font-bold text-on-surface text-right font-mono whitespace-nowrap">Bs. {manoObraTotal.toFixed(2)}</td>
                     </tr>
                   )}
 
                   {repuestos.map((r: any) => (
                     <tr key={r.id} className="hover:bg-surface-container-low transition-colors">
-                      <td className="px-6 py-4 text-sm text-on-surface">
+                      <td className="px-3 sm:px-6 py-4 text-sm text-on-surface">
                         <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
                           Repuesto / Insumo
                         </span>
                         {sanitizeText(r.descripcion)}{' '}
                         <span className="text-xs font-bold text-on-surface-variant">x{r.cantidad || 1}</span>
                       </td>
-                      <td className="px-6 py-4 text-sm font-bold text-on-surface text-right font-mono">
-                        ${(Number(r.precio) * Number(r.cantidad || 1)).toFixed(2)}
+                      <td className="px-3 sm:px-6 py-4 text-sm font-bold text-on-surface text-right font-mono whitespace-nowrap">
+                        Bs. {(Number(r.precio) * Number(r.cantidad || 1)).toFixed(2)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <div className="mt-6 flex justify-between items-center bg-primary p-6 rounded-lg text-on-primary">
-                <span className="text-sm font-bold uppercase tracking-widest opacity-80">Costo Total</span>
-                <span className="text-3xl font-black font-mono">${grantTotal.toFixed(2)}</span>
+              <div className="mt-6 flex flex-col sm:flex-row justify-between items-center gap-2 bg-primary p-4 sm:p-6 rounded-lg text-on-primary">
+                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest opacity-80">Costo Total</span>
+                <span className="text-2xl sm:text-3xl font-black font-mono">Bs. {grantTotal.toFixed(2)}</span>
               </div>
             </div>
           </motion.div>
@@ -199,12 +207,28 @@ export default function ConsultaDashboard({ orderData }: { orderData: any }) {
                 </div>
               </div>
             </div>
+
+            {taller_qr_url && orden.estado !== 'entregado' && grantTotal > 0 && (
+              <div className="bg-surface-container-lowest p-6 rounded-xl border-l-4 border-indigo-600 flex flex-col items-center text-center gap-3 industrial-shadow">
+                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-700">
+                  Pago por Transferencia QR Oficial
+                </span>
+                <img
+                  src={taller_qr_url}
+                  alt="Código QR del Taller"
+                  className="w-40 h-40 object-contain rounded-lg border border-slate-200 p-2 bg-white"
+                />
+                <p className="text-[11px] text-on-surface-variant font-medium">
+                  Importe actual: <strong className="font-mono text-on-surface">Bs. {grantTotal.toFixed(2)}</strong>
+                </p>
+              </div>
+            )}
           </motion.div>
         </div>
 
         {/* Acta Visual de Inspección de Recepción */}
         <motion.div
-          className="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/10 industrial-shadow space-y-4"
+          className="bg-surface-container-lowest p-4 sm:p-8 rounded-xl border border-outline-variant/10 industrial-shadow space-y-4"
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}
         >
           <div>

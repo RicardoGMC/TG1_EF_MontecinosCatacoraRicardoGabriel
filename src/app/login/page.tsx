@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Facebook, Instagram, Twitter } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { sanitizeEmail, validateEmail, validatePassword } from '@/lib/validation'
 import { FieldFeedback, getFieldClass } from '@/components/FieldFeedback'
@@ -64,7 +64,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="bg-surface font-body text-on-surface antialiased min-h-screen flex items-center justify-center overflow-hidden">
+    <div className="bg-surface font-body text-on-surface antialiased min-h-screen flex items-center justify-center overflow-x-hidden py-8">
       {/* Background Layer */}
       <div className="fixed inset-0 z-0">
         <div className="absolute inset-0 bg-surface"></div>
@@ -77,9 +77,9 @@ export default function LoginPage() {
         <div className="absolute bottom-0 left-0 w-1/4 h-1/2 bg-surface-container-high/30 skew-y-6 transform -translate-x-1/4"></div>
       </div>
 
-      <main className="relative z-10 w-full max-w-md px-6">
+      <main className="relative z-10 w-full max-w-md px-4 sm:px-6">
         <motion.div 
-          className="flex flex-col items-center mb-12"
+          className="flex flex-col items-center mb-8 sm:mb-10"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
@@ -88,25 +88,25 @@ export default function LoginPage() {
             <div className="w-10 h-10 bg-primary-container rounded flex items-center justify-center text-on-primary-container">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>precision_manufacturing</span>
             </div>
-            <h1 className="text-3xl font-black tracking-tighter text-on-surface">WorkshopPro</h1>
+            <h1 className="text-3xl font-black tracking-tighter text-on-surface">Mecánico Pro</h1>
           </div>
-          <p className="text-on-surface-variant font-medium tracking-tight text-sm uppercase opacity-70">Industrial Intelligence System</p>
+          <p className="text-on-surface-variant font-medium tracking-tight text-sm uppercase opacity-70">Sistema de Gestión Automotriz</p>
         </motion.div>
 
         <motion.div 
-          className="bg-surface-container-lowest p-8 rounded-xl shadow-xl border border-outline-variant/10"
+          className="bg-surface-container-lowest p-5 sm:p-8 rounded-xl shadow-xl border border-outline-variant/10"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.2, duration: 0.4 }}
         >
           <header className="mb-8">
-            <h2 className="text-2xl font-bold tracking-tight text-on-surface mb-1">Operator Login</h2>
-            <p className="text-sm text-on-surface-variant">Ingrese sus credenciales para acceder al terminal.</p>
+            <h2 className="text-2xl font-bold tracking-tight text-on-surface mb-1">Acceso de Personal</h2>
+            <p className="text-sm text-on-surface-variant">Ingrese sus credenciales para acceder al panel operativo.</p>
           </header>
 
           <form onSubmit={handleLogin} noValidate className="space-y-6">
             <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="email">Email Address *</label>
+              <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="email">Correo Electrónico *</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
                   <span className="material-symbols-outlined text-sm">alternate_email</span>
@@ -116,7 +116,7 @@ export default function LoginPage() {
                     'block w-full pl-10 pr-4 py-3 bg-surface-container-low rounded-lg text-on-surface placeholder:text-outline/50 outline-none transition-all duration-200',
                     { touched: touched.email, hasValue: email.length > 0, valid: emailCheck.valid }
                   )}
-                  id="email" type="email" placeholder="foreman@workshop.pro" required 
+                  id="email" type="email" placeholder="usuario@taller.com" required 
                   value={email}
                   onChange={(e) => {
                     setEmail(sanitizeEmail(e.target.value))
@@ -135,7 +135,7 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="password">Secure Password *</label>
+                <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="password">Contraseña Segura *</label>
               </div>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
@@ -157,7 +157,7 @@ export default function LoginPage() {
               </div>
               <FieldFeedback
                 locked={passwordLocked}
-                lockedBy="Email Address"
+                lockedBy="Correo Electrónico"
                 touched={touched.password}
                 hasValue={password.length > 0}
                 valid={passwordCheck.valid}
@@ -174,35 +174,53 @@ export default function LoginPage() {
               className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-lg bg-gradient-to-r from-primary-container to-primary text-on-primary font-bold tracking-tight shadow-lg shadow-on-primary-container/10 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-xl">login</span>
-              {loading ? 'Validando...' : 'Login to Terminal'}
+              {loading ? 'Validando...' : 'Ingresar al Sistema'}
             </motion.button>
           </form>
         </motion.div>
 
-        <footer className="mt-12 text-center flex flex-col items-center gap-4">
-          <div className="flex gap-4 text-on-surface-variant/60">
-            <a href="#" className="hover:text-on-primary-container transition-colors"><Facebook size={18} strokeWidth={1.5}/></a>
-            <a href="#" className="hover:text-on-primary-container transition-colors"><Instagram size={18} strokeWidth={1.5}/></a>
-            <a href="#" className="hover:text-on-primary-container transition-colors"><Twitter size={18} strokeWidth={1.5}/></a>
+        <footer className="mt-10 text-center flex flex-col items-center gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              href="/"
+              className="px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-primary hover:text-on-primary text-xs font-bold text-on-surface-variant transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-sm">arrow_back</span>
+              Volver al Portal de Clientes
+            </Link>
+            <button
+              type="button"
+              onClick={() =>
+                Swal.fire(
+                  'Asistencia de Acceso',
+                  'Si olvidaste tu contraseña o tu cuenta fue desactivada, solicita el restablecimiento directo al Super Administrador de la cadena de talleres «ROY».',
+                  'info'
+                )
+              }
+              className="px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-slate-200 text-xs font-bold text-on-surface-variant transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-sm">help</span>
+              ¿Problemas para ingresar?
+            </button>
           </div>
-          <p className="text-[10px] uppercase tracking-widest text-on-surface-variant/40 font-bold">
-            © 2026 WorkshopPro Industrial. All rights reserved.
+          <p className="text-[10px] uppercase tracking-widest text-on-surface-variant/50 font-bold mt-1">
+            © 2026 Mecánico Pro — Talleres «ROY». Todos los derechos reservados.
           </p>
         </footer>
       </main>
 
-      {/* Floating Diagnostic Overlay */}
-      <div className="fixed bottom-8 right-8 hidden lg:block opacity-40">
+      {/* Indicador de Estado en Español */}
+      <div className="fixed bottom-8 right-8 hidden lg:block opacity-50">
         <div className="bg-surface-container-high p-4 rounded-xl border border-outline-variant/20 flex flex-col gap-2">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase text-on-surface-variant">
-            <span className="w-2 h-2 rounded-full bg-on-primary-container"></span>
-            System Node Alpha-9
+            <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+            Servidor en Nube Activo
           </div>
           <div className="flex items-center gap-3">
             <div className="w-12 h-1 bg-surface-variant rounded-full overflow-hidden">
-              <div className="h-full w-2/3 bg-on-primary-container"></div>
+              <div className="h-full w-2/3 bg-emerald-600"></div>
             </div>
-            <span className="text-[9px] font-mono font-bold text-on-surface-variant">LATENCY: 14ms</span>
+            <span className="text-[9px] font-mono font-bold text-on-surface-variant">CONEXIÓN SEGURA</span>
           </div>
         </div>
       </div>

@@ -41,6 +41,9 @@ export default function NuevoTallerPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [logoError, setLogoError] = useState('')
+  const [qrFile, setQrFile] = useState<File | null>(null)
+  const [qrPreview, setQrPreview] = useState<string | null>(null)
+  const [qrError, setQrError] = useState('')
 
   const [touched, setTouched] = useState({
     nombre: false,
@@ -133,6 +136,31 @@ export default function NuevoTallerPage() {
     }
   }
 
+  const handleQrFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0]
+      const check = validateImageFile(file, false, 'El código QR de pagos')
+      if (!check.valid) {
+        setQrError(check.error)
+        setQrFile(null)
+        setQrPreview(null)
+        return
+      }
+      setQrError('')
+      try {
+        const compressedQr = await imageCompression(file, {
+          maxSizeMB: 0.4,
+          maxWidthOrHeight: 1000,
+          useWebWorker: true
+        })
+        setQrFile(compressedQr)
+        setQrPreview(URL.createObjectURL(compressedQr))
+      } catch {
+        setQrError('No se pudo procesar la imagen del QR.')
+      }
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setTouched({
@@ -151,6 +179,7 @@ export default function NuevoTallerPage() {
 
     try {
       let logo_url = null
+      let qr_pago_url = null
       
       if (logoFile) {
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`
@@ -167,6 +196,18 @@ export default function NuevoTallerPage() {
         logo_url = publicUrl
       }
 
+      if (qrFile) {
+        const qrName = `qr-pagos/qr-${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`
+        const { error: qrUpErr } = await supabase.storage
+          .from('evidencias_autos')
+          .upload(qrName, qrFile, { contentType: qrFile.type })
+        if (qrUpErr) throw qrUpErr
+        const { data: { publicUrl: qrPublicUrl } } = supabase.storage
+          .from('evidencias_autos')
+          .getPublicUrl(qrName)
+        qr_pago_url = qrPublicUrl
+      }
+
       const { error: insertError } = await supabase.from('talleres').insert({
         nombre: formData.nombre.trim(),
         telefono: formData.telefono.trim(),
@@ -177,7 +218,8 @@ export default function NuevoTallerPage() {
         redes_tk: formData.tk.trim(),
         tipo: formData.tipo,
         rescate_24h: formData.rescate_24h,
-        logo_url: logo_url
+        logo_url: logo_url,
+        qr_pago_url: qr_pago_url
       })
 
       if (insertError) throw insertError
@@ -193,18 +235,18 @@ export default function NuevoTallerPage() {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto w-full">
-      <div className="mb-8">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full">
+      <div className="mb-6 sm:mb-8">
         <Link href="/admin/talleres" className="text-sm font-bold text-on-surface-variant flex items-center gap-1 hover:text-primary mb-4 transition-colors">
           <span className="material-symbols-outlined text-sm">arrow_back</span> Volver
         </Link>
-        <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1">Registrar Sucursal</h1>
-        <p className="text-on-surface-variant font-medium">Da de alta una nueva ubicación de taller. Completa cada paso en orden para habilitar el siguiente.</p>
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1">Registrar Sucursal</h1>
+        <p className="text-sm sm:text-base text-on-surface-variant font-medium">Da de alta una nueva ubicación de taller. Completa cada paso en orden para habilitar el siguiente.</p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-8">
+      <form onSubmit={handleSubmit} noValidate className="space-y-6 sm:space-y-8">
         {/* Basic Info */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/10 shadow-sm space-y-6">
+        <div className="bg-surface-container-lowest p-4 sm:p-6 rounded-xl border border-outline-variant/10 shadow-sm space-y-6">
           <h2 className="text-xl font-bold flex items-center gap-2 border-b border-outline-variant/10 pb-4">
             <span className="material-symbols-outlined text-primary">store</span> Datos Maestros
           </h2>
@@ -313,7 +355,7 @@ export default function NuevoTallerPage() {
 
             <div className={extrasLocked ? 'opacity-60' : ''}>
               <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-2">Logotipo Corporativo (Opcional)</label>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
                 <div className="w-16 h-16 rounded-lg bg-surface-container border border-outline-variant/20 flex items-center justify-center overflow-hidden shrink-0">
                   {logoPreview ? (
                      <img src={logoPreview} className="w-full h-full object-cover" alt="Preview"/>
@@ -326,7 +368,7 @@ export default function NuevoTallerPage() {
                   accept="image/*" 
                   disabled={extrasLocked}
                   onChange={handleFileChange}
-                  className="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-primary-container file:text-on-primary-container hover:file:bg-primary hover:file:text-on-primary transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full min-w-0 text-xs sm:text-sm file:mr-3 sm:file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs sm:file:text-sm file:font-bold file:bg-primary-container file:text-on-primary-container hover:file:bg-primary hover:file:text-on-primary transition-colors cursor-pointer disabled:cursor-not-allowed"
                 />
               </div>
               <FieldFeedback
@@ -339,12 +381,38 @@ export default function NuevoTallerPage() {
                 validText="Logotipo validado"
               />
               <p className="text-[10px] text-on-surface-variant mt-1 font-medium">Se comprimirá inteligentemente antes de subir.</p>
+
+              {/* Código QR para Pagos (POS y Servicios) */}
+              <div className="mt-5 pt-4 border-t border-outline-variant/15">
+                <label className="block text-xs font-bold uppercase tracking-widest text-indigo-800 mb-2">
+                  Código QR para Cobros (POS y Servicios - Opcional)
+                </label>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                  <div className="w-16 h-16 rounded-lg bg-white border border-indigo-200 flex items-center justify-center overflow-hidden shrink-0">
+                    {qrPreview ? (
+                      <img src={qrPreview} className="w-full h-full object-contain" alt="Vista QR" />
+                    ) : (
+                      <span className="material-symbols-outlined text-indigo-500">
+                        {extrasLocked ? 'lock' : 'qr_code_2'}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={extrasLocked}
+                    onChange={handleQrFileChange}
+                    className="w-full min-w-0 text-xs sm:text-sm file:mr-3 sm:file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs sm:file:text-sm file:font-bold file:bg-indigo-100 file:text-indigo-900 hover:file:bg-indigo-600 hover:file:text-white transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  />
+                </div>
+                {qrError && <p className="text-xs text-error font-bold mt-1">{qrError}</p>}
+              </div>
             </div>
           </div>
         </div>
 
         {/* Location Box */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/10 shadow-sm space-y-4">
+        <div className="bg-surface-container-lowest p-4 sm:p-6 rounded-xl border border-outline-variant/10 shadow-sm space-y-4">
            <h2 className="text-xl font-bold flex items-center gap-2 border-b border-outline-variant/10 pb-4">
             <span className="material-symbols-outlined text-outline">location_on</span> 4. Geoposicionamiento *
           </h2>
@@ -426,7 +494,7 @@ export default function NuevoTallerPage() {
         </div>
 
         {/* Social Networks */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/10 shadow-sm space-y-6">
+        <div className="bg-surface-container-lowest p-4 sm:p-6 rounded-xl border border-outline-variant/10 shadow-sm space-y-6">
           <h2 className="text-xl font-bold flex items-center gap-2 border-b border-outline-variant/10 pb-4">
             <span className="material-symbols-outlined text-secondary">public</span> 5. Redes Sociales (Opcionales en Orden)
           </h2>
@@ -512,17 +580,17 @@ export default function NuevoTallerPage() {
           </div>
         </div>
 
-        <div className="flex justify-end gap-4 pt-4">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 pt-4">
           <Link 
             href="/admin/talleres" 
-            className="px-6 py-3 rounded-lg text-on-surface-variant font-bold hover:bg-surface-container-high transition-colors"
+            className="w-full sm:w-auto text-center px-6 py-3 rounded-lg text-on-surface-variant font-bold hover:bg-surface-container-high transition-colors"
           >
             Cancelar
           </Link>
           <button 
             type="submit" 
             disabled={!canSubmit}
-            className="px-8 py-3 rounded-lg bg-primary text-on-primary font-black tracking-tight hover:bg-on-primary-fixed-variant active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center gap-2"
+            className="w-full sm:w-auto justify-center px-8 py-3 rounded-lg bg-primary text-on-primary font-black tracking-tight hover:bg-on-primary-fixed-variant active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center gap-2"
           >
             {loading ? <span className="material-symbols-outlined animate-spin text-sm">sync</span> : <span className="material-symbols-outlined text-sm">save</span>}
             {loading ? 'Inicializando Infraestructura...' : 'Registrar Franquicia'}

@@ -24,7 +24,8 @@ export default function TableroOrdenesPage() {
       const { data: ord_data } = await supabase
         .from('ordenes_trabajo')
         .select('id, placa, cliente_nombre, estado, total_calculado, created_at, evidencias(url_foto)')
-        .neq('estado', 'entregado')
+        .is('deleted_at', null)
+        .in('estado', ['revision', 'reparacion', 'listo'])
         .order('created_at', { ascending: false })
 
       if (ord_data) setOrdenes(ord_data)
@@ -45,7 +46,7 @@ export default function TableroOrdenesPage() {
   const getColumna = (estadoTarget: string, bgClass: string, textTitle: string, iconStr: string) => {
     const filtradas = ordenes.filter(o => o.estado === estadoTarget)
     return (
-      <div className={`p-4 rounded-xl shadow-inner min-h-[500px] border border-outline-variant/10 ${bgClass}`}>
+      <div className={`p-4 rounded-xl shadow-inner min-h-[220px] md:min-h-[500px] border border-outline-variant/10 ${bgClass}`}>
         <h3 className="font-black text-on-surface mb-6 uppercase tracking-widest text-xs flex items-center justify-between">
           <span className="flex items-center gap-2"><span className="material-symbols-outlined text-sm">{iconStr}</span> {textTitle}</span>
           <span className="bg-surface-container-high px-2 py-0.5 rounded-full text-[10px]">{filtradas.length}</span>
@@ -76,7 +77,7 @@ export default function TableroOrdenesPage() {
               {orden.total_calculado > 0 && (
                 <div className="text-xs font-black text-green-700 mt-2 border-t border-outline-variant/10 pt-2 flex justify-between items-center">
                   <span>Presupuesto</span>
-                  <span className="text-sm">${orden.total_calculado.toFixed(2)}</span>
+                  <span className="text-sm font-mono">Bs. {Number(orden.total_calculado).toFixed(2)}</span>
                 </div>
               )}
             </Link>
@@ -92,18 +93,18 @@ export default function TableroOrdenesPage() {
   }
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto w-full">
-      <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto w-full">
+      <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-6 sm:mb-8 gap-4">
         <div>
-          <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1">Floor Operations</h1>
-          <p className="text-on-surface-variant font-medium">Línea de Vida (Kanban) de los vehículos actualmente en taller.</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1">Operaciones de Taller</h1>
+          <p className="text-sm sm:text-base text-on-surface-variant font-medium">Tablero de seguimiento activo de los vehículos actualmente en atención.</p>
         </div>
-        <div className="flex space-x-3">
+        <div className="flex w-full md:w-auto">
            <Link 
              href="/admin/ordenes/nuevo"
-             className="px-6 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary text-sm font-black tracking-tight active:scale-95 transition-all flex items-center gap-2"
+             className="w-full md:w-auto justify-center px-6 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary text-sm font-black tracking-tight active:scale-95 transition-all flex items-center gap-2"
            >
-             <span className="material-symbols-outlined text-sm">directions_car</span> Check-In (Recepción)
+             <span className="material-symbols-outlined text-sm">directions_car</span> Recepción de Vehículo
            </Link>
         </div>
       </div>

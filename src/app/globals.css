@@ -3,10 +3,21 @@
 @tailwind utilities;
 
 @layer base {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
   body {
     background-color: theme('colors.background');
     color: theme('colors.on-surface');
   }
+}
+
+/* Aislar capas de Leaflet para que no se superpongan al menú móvil ni a cabeceras fijas */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 10 !important;
 }
 
 @layer utilities {

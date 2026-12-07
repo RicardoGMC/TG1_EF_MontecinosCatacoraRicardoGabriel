@@ -114,7 +114,7 @@ export default function AuditoriaLogsPage() {
   })
 
   return (
-    <div className="p-8 max-w-7xl mx-auto w-full space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 text-blue-800 text-[10px] font-black uppercase tracking-widest mb-2">
@@ -125,11 +125,11 @@ export default function AuditoriaLogsPage() {
               ? 'Alcance Global • Todas las Sedes'
               : `Alcance Restringido • ${miTallerNombre || 'Mi Taller Asignado'}`}
           </div>
-          <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
-            <span className="material-symbols-outlined text-4xl text-blue-600">policy</span>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
+            <span className="material-symbols-outlined text-2xl sm:text-4xl text-blue-600">policy</span>
             {isSuperAdmin ? 'Auditoría Central' : 'Auditoría de mi Taller'}
           </h1>
-          <p className="text-on-surface-variant font-medium">
+          <p className="text-sm sm:text-base text-on-surface-variant font-medium">
             {isSuperAdmin
               ? 'Registro inmutable de eventos ejecutados en toda la estructura de la franquicia.'
               : 'Registro inmutable exclusivamente de tus movimientos y de las operaciones que ocurren en tu taller asignado.'}
@@ -139,7 +139,7 @@ export default function AuditoriaLogsPage() {
         <button
           type="button"
           onClick={fetchLogs}
-          className="px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-highest text-on-surface text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border border-outline-variant/30 transition-all active:scale-95"
+          className="w-full md:w-auto justify-center px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-highest text-on-surface text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border border-outline-variant/30 transition-all active:scale-95"
         >
           <span className="material-symbols-outlined text-sm">refresh</span>
           Actualizar
@@ -224,9 +224,12 @@ export default function AuditoriaLogsPage() {
                       )}
                     </p>
                   </td>
-                  <td className="px-5 py-4">
+                  <td className="px-4 sm:px-5 py-4 min-w-[200px]">
                     <p className="text-sm font-bold text-on-surface max-w-md">{log.detalles}</p>
                     <p className="text-[10px] text-outline mt-1 font-mono">Módulo: {log.tabla_afectada}</p>
+                    <p className="text-[10px] text-on-surface-variant mt-1 font-mono md:hidden">
+                      {new Date(log.created_at).toLocaleString('es-ES')}
+                    </p>
                   </td>
                   <td className="px-5 py-4 text-right hidden md:table-cell font-mono text-xs text-on-surface-variant">
                     {new Date(log.created_at).toLocaleString('es-ES')}

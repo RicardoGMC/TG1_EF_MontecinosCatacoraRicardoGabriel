@@ -138,7 +138,7 @@ export default function VehicleDamageInspector({
   }
 
   return (
-    <div className={`rounded-2xl border border-outline-variant/20 bg-surface-container-low p-5 space-y-5 relative ${locked ? 'opacity-60' : ''}`}>
+    <div className={`rounded-2xl border border-outline-variant/20 bg-surface-container-low p-3.5 sm:p-5 space-y-4 sm:space-y-5 relative ${locked ? 'opacity-60' : ''}`}>
       {locked && !readOnly && (
         <div className="absolute inset-0 z-20 bg-slate-900/20 backdrop-blur-[1px] rounded-2xl flex items-center justify-center p-4 text-center">
           <span className="bg-white text-slate-800 px-4 py-2 rounded-xl text-xs font-black shadow flex items-center gap-2">
@@ -150,9 +150,9 @@ export default function VehicleDamageInspector({
 
       {/* Cabecera: Selector Auto / Moto y Check de Sin Defectos */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/15">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {allowSwitchTipo && !readOnly ? (
-            <div className="inline-flex rounded-xl bg-surface-container-highest p-1">
+            <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex rounded-xl bg-surface-container-highest p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -160,7 +160,7 @@ export default function VehicleDamageInspector({
                   onChangeDefectos?.([])
                   setActiveZona(null)
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
+                className={`justify-center px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
                   tipoVehiculo === 'auto'
                     ? 'bg-primary text-on-primary shadow-sm'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -176,7 +176,7 @@ export default function VehicleDamageInspector({
                   onChangeDefectos?.([])
                   setActiveZona(null)
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
+                className={`justify-center px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
                   tipoVehiculo === 'moto'
                     ? 'bg-primary text-on-primary shadow-sm'
                     : 'text-on-surface-variant hover:text-on-surface'

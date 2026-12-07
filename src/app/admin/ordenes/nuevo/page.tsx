@@ -189,20 +189,20 @@ export default function CheckinVehiculoPage() {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto w-full">
-      <div className="mb-8">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full">
+      <div className="mb-6 sm:mb-8">
         <Link href="/admin" className="text-sm font-bold text-on-surface-variant flex items-center gap-1 hover:text-primary mb-4 transition-colors">
           <span className="material-symbols-outlined text-sm">arrow_back</span> Cancelar Recepción
         </Link>
-        <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-3">
-          <span className="material-symbols-outlined text-4xl text-primary">add_circle</span> Check-in Vehículo
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
+          <span className="material-symbols-outlined text-2xl sm:text-4xl text-primary">add_circle</span> Recepción de Vehículo
         </h1>
-        <p className="text-on-surface-variant font-medium">
+        <p className="text-sm sm:text-base text-on-surface-variant font-medium">
           Recepción transparente con acta visual de daños preexistentes y fotografía certificada.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/10 shadow-sm space-y-6">
+      <form onSubmit={handleSubmit} noValidate className="bg-surface-container-lowest p-4 sm:p-8 rounded-xl border border-outline-variant/10 shadow-sm space-y-6">
         {rol === 'admin' && (
           <div className="bg-primary/5 p-4 rounded-lg border border-primary/20 mb-6">
             <label className="block text-xs font-bold uppercase tracking-widest text-primary mb-2">1. Seleccionar Franquicia / Sede Operativa *</label>
@@ -244,7 +244,7 @@ export default function CheckinVehiculoPage() {
               disabled={placaLocked}
               placeholder="Ej: 1234ABC o ABC-123"
               className={getFieldClass(
-                'w-full px-4 py-3 text-2xl font-mono uppercase bg-surface-container-low rounded-lg text-on-surface outline-none transition-all',
+                'w-full px-4 py-3 text-lg sm:text-2xl font-mono uppercase bg-surface-container-low rounded-lg text-on-surface outline-none transition-all',
                 { locked: placaLocked, touched: touched.placa, hasValue: formData.placa.length > 0, valid: placaCheck.valid }
               )}
               value={formData.placa}
@@ -414,7 +414,7 @@ export default function CheckinVehiculoPage() {
           <button 
             type="submit" 
             disabled={!canSubmit}
-            className="w-full py-4 rounded-xl bg-primary text-on-primary font-black tracking-tight text-lg hover:bg-on-primary-fixed active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center gap-2 shadow-xl shadow-primary/20"
+            className="w-full py-3.5 sm:py-4 rounded-xl bg-primary text-on-primary font-black tracking-tight text-base sm:text-lg hover:bg-on-primary-fixed active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center gap-2 shadow-xl shadow-primary/20"
           >
             {loading ? <span className="material-symbols-outlined animate-spin">sync</span> : <span className="material-symbols-outlined">inventory_2</span>}
             {loading ? 'Subiendo evidencia cifrada...' : 'Aperturar Orden de Trabajo'}

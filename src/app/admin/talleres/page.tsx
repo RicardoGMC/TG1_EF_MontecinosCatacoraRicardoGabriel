@@ -61,15 +61,15 @@ export default function TalleresPage() {
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto w-full">
-      <div className="flex items-end justify-between">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto w-full">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1">Franquicias Activas</h1>
-          <p className="text-on-surface-variant font-medium">Gestión administrativa de los talleres &quot;Mecánico Pro&quot;.</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1">Franquicias Activas</h1>
+          <p className="text-sm sm:text-base text-on-surface-variant font-medium">Gestión administrativa de los talleres &quot;Mecánico Pro&quot;.</p>
         </div>
         <Link 
           href="/admin/talleres/nuevo"
-          className="px-6 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary text-sm font-black tracking-tight active:scale-95 transition-all flex items-center gap-2"
+          className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary text-sm font-black tracking-tight active:scale-95 transition-all flex items-center gap-2"
         >
           <span className="material-symbols-outlined text-sm">add_store</span> Registrar Nuevo Taller
         </Link>
@@ -80,7 +80,7 @@ export default function TalleresPage() {
           <span className="material-symbols-outlined animate-spin text-4xl text-outline-variant">sync</span>
         </div>
       ) : talleres.length === 0 ? (
-        <div className="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-16 text-center shadow-sm">
+        <div className="bg-surface-container-lowest border border-outline-variant/10 rounded-xl p-8 sm:p-16 text-center shadow-sm">
           <div className="w-16 h-16 bg-surface-container mx-auto rounded-full flex items-center justify-center mb-4">
             <span className="material-symbols-outlined text-3xl text-on-surface-variant">store_off</span>
           </div>
@@ -142,7 +142,7 @@ export default function TalleresPage() {
 
                 {/* Módulo de Suscripción / Soft Delete para Control Central */}
                 <div className="mt-4 p-3 bg-surface-container rounded-lg border border-outline-variant/20">
-                   <div className="flex justify-between items-center mb-2">
+                   <div className="flex flex-wrap justify-between items-center gap-1.5 mb-2">
                      <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Licencia Comercial (Fecha)</span>
                      {taller.fecha_vencimiento && (
                        <span className={`text-[9px] px-2 py-0.5 rounded-full font-black uppercase tracking-widest ${checkStatus(taller.fecha_vencimiento).color}`}>

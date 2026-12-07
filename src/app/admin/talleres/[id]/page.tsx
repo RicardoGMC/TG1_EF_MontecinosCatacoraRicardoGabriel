@@ -225,34 +225,34 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
   if (!taller) return <div className="p-8 text-error font-bold">Taller no encontrado.</div>
 
   return (
-    <div className="p-8 max-w-5xl mx-auto w-full">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full">
       <Link href="/admin/talleres" className="text-sm font-bold text-on-surface-variant flex items-center gap-1 hover:text-primary mb-6 transition-colors">
         <span className="material-symbols-outlined text-sm">arrow_back</span> Regresar a Franquicias
       </Link>
       
-      <div className="flex items-end justify-between bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/10 shadow-sm mb-8">
-        <div className="flex items-center gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between bg-surface-container-lowest p-4 sm:p-8 rounded-xl border border-outline-variant/10 shadow-sm mb-6 sm:mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 min-w-0">
           {taller.logo_url ? (
-            <img src={taller.logo_url} className="w-24 h-24 rounded-xl object-cover border border-outline-variant/20 shadow-md" alt="Logo" />
+            <img src={taller.logo_url} className="w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover border border-outline-variant/20 shadow-md shrink-0" alt="Logo" />
           ) : (
-            <div className="w-24 h-24 bg-surface-container rounded-xl flex items-center justify-center border border-outline-variant/20">
-               <span className="material-symbols-outlined text-on-surface-variant text-4xl">precision_manufacturing</span>
+            <div className="w-16 h-16 sm:w-24 sm:h-24 bg-surface-container rounded-xl flex items-center justify-center border border-outline-variant/20 shrink-0">
+               <span className="material-symbols-outlined text-on-surface-variant text-3xl sm:text-4xl">precision_manufacturing</span>
             </div>
           )}
-          <div>
+          <div className="min-w-0">
             <span className="inline-block px-3 py-1 mb-2 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-black uppercase tracking-widest border border-secondary/10">
               {taller.tipo} {taller.rescate_24h && '• 24/7 SOS'}
             </span>
-            <h1 className="text-4xl font-black tracking-tighter text-on-surface mb-1">{taller.nombre}</h1>
-            <p className="text-sm font-mono text-outline font-bold">ID: {taller.id}</p>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tighter text-on-surface mb-1">{taller.nombre}</h1>
+            <p className="text-xs sm:text-sm font-mono text-outline font-bold break-all">ID: {taller.id}</p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         {/* Lista de Personal */}
         <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-2xl font-black text-on-surface flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-black text-on-surface flex items-center gap-2">
             <span className="material-symbols-outlined">group</span> Nómina Operativa
           </h2>
           {personal.length === 0 ? (
@@ -260,19 +260,19 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
               No hay jefes ni mecánicos asignados a esta sucursal aún.
             </p>
           ) : (
-            <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm overflow-hidden">
+            <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm overflow-hidden overflow-x-auto">
                <table className="w-full text-left">
                   <thead className="bg-surface-container-high border-b border-outline-variant/10">
                     <tr>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Empleado / Correo Electrónico</th>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cargo Oficial</th>
-                      <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Controles</th>
+                      <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Empleado / Correo Electrónico</th>
+                      <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cargo Oficial</th>
+                      <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Controles</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant/10">
                     {personal.map((p) => (
                       <tr key={p.id} className={`${p.is_active === false ? 'opacity-50 grayscale bg-error-container/10' : 'hover:bg-surface-container-low'} transition-all`}>
-                        <td className="px-6 py-4">
+                        <td className="px-4 sm:px-6 py-4">
                            <div className="flex items-center gap-2">
                              <span className={`text-sm font-bold ${p.nombre_completo ? 'text-on-surface' : 'text-outline italic'}`}>
                                {p.nombre_completo || 'Sin nombre asignado'}
@@ -296,7 +296,7 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
                              {p.email || 'Sin correo'}
                            </p>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                            <select 
                              disabled={callerRol === 'jefe'}
                              value={p.rol} 
@@ -308,21 +308,23 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
                              <option value="admin">ADMIN</option>
                            </select>
                         </td>
-                        <td className="px-6 py-4 text-right flex items-center justify-end gap-2">
-                          <button 
-                            onClick={() => handleChangePassword(p.id)}
-                            className="bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface p-1.5 rounded-md"
-                            title="Resetear Contraseña"
-                          >
-                             <span className="material-symbols-outlined text-sm">key</span>
-                          </button>
-                          <button 
-                            onClick={() => handleToggleEstado(p.id, p.is_active ?? true)}
-                            className={`${p.is_active === false ? 'text-green-600 hover:text-green-400' : 'text-error hover:text-error-container'} transition-colors ml-2`}
-                            title={p.is_active === false ? 'Restaurar Cuenta' : 'Suspender Temporalmente'}
-                          >
-                             <span className="material-symbols-outlined text-sm">{p.is_active === false ? 'how_to_reg' : 'person_off'}</span>
-                          </button>
+                        <td className="px-4 sm:px-6 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <button 
+                              onClick={() => handleChangePassword(p.id)}
+                              className="bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface p-1.5 rounded-md"
+                              title="Resetear Contraseña"
+                            >
+                               <span className="material-symbols-outlined text-sm">key</span>
+                            </button>
+                            <button 
+                              onClick={() => handleToggleEstado(p.id, p.is_active ?? true)}
+                              className={`${p.is_active === false ? 'text-green-600 hover:text-green-400' : 'text-error hover:text-error-container'} transition-colors ml-1`}
+                              title={p.is_active === false ? 'Restaurar Cuenta' : 'Suspender Temporalmente'}
+                            >
+                               <span className="material-symbols-outlined text-sm">{p.is_active === false ? 'how_to_reg' : 'person_off'}</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -333,7 +335,7 @@ export default function DetalleTallerPage({ params }: { params: Promise<{ id: st
         </div>
 
         {/* Panel para Dar de Alta Personal */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/10 shadow-sm h-fit">
+        <div className="bg-surface-container-lowest p-4 sm:p-6 rounded-xl border border-outline-variant/10 shadow-sm h-fit">
            <h3 className="text-lg font-black text-on-surface mb-4 flex items-center gap-2">
              <span className="material-symbols-outlined text-tertiary-fixed-dim">person_add</span> Alta de Empleado
            </h3>
