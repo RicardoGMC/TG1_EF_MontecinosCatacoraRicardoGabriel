@@ -2,7 +2,9 @@
 
 import React from 'react'
 import Link from 'next/link'
+import Swal from 'sweetalert2'
 import { supabase } from '@/lib/supabase'
+import { sanitizePersonName, validatePersonName } from '@/lib/validation'
 import { useRouter, usePathname } from 'next/navigation'
 
 interface NotificacionItem {
@@ -58,33 +60,41 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setMobileMenuOpen(false)
   }, [pathname])
 
+  // El rol Mecánico no tiene acceso al Panel Financiero (/admin): redirigir directo a Operaciones
+  React.useEffect(() => {
+    if (!loading && rol === 'mecanico' && pathname === '/admin') {
+      router.replace('/admin/ordenes')
+    }
+  }, [loading, rol, pathname, router])
+
   React.useEffect(() => {
     let channelPerfil: any = null
     let channelAlertas: any = null
 
     const init = async () => {
-      const uid = await fetchSession()
-      if (uid) {
-        await cargarNotificaciones()
+      const sess = await fetchSession()
+      if (sess) {
+        await cargarNotificaciones(sess.rol)
 
         channelPerfil = supabase
-          .channel(`perfil_guard_${uid}`)
+          .channel(`perfil_guard_${sess.uid}`)
           .on(
             'postgres_changes',
-            { event: '*', schema: 'public', table: 'perfiles', filter: `id=eq.${uid}` },
-            () => {
-              fetchSession()
+            { event: '*', schema: 'public', table: 'perfiles', filter: `id=eq.${sess.uid}` },
+            async () => {
+              const updated = await fetchSession()
+              if (updated) cargarNotificaciones(updated.rol)
             }
           )
           .subscribe()
 
         channelAlertas = supabase
-          .channel(`layout_alertas_${uid}`)
+          .channel(`layout_alertas_${sess.uid}`)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'ordenes_trabajo' }, () => {
-            cargarNotificaciones()
+            cargarNotificaciones(sess.rol)
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'inventario' }, () => {
-            cargarNotificaciones()
+            cargarNotificaciones(sess.rol)
           })
           .subscribe()
       }
@@ -98,7 +108,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [])
 
-  const fetchSession = async (): Promise<string | null> => {
+  const fetchSession = async (): Promise<{ uid: string; rol: string } | null> => {
     const {
       data: { user }
     } = await supabase.auth.getUser()
@@ -114,7 +124,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .eq('id', user.id)
       .single()
 
+    let detectedRol = 'mecanico'
+
     if (perfil) {
+      detectedRol = perfil.rol
       setRol(perfil.rol)
       setUserDisplayName(perfil.nombre_completo || user.email?.split('@')[0] || 'Usuario')
       setHasTaller(Boolean(perfil.taller_id))
@@ -158,11 +171,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
 
     setLoading(false)
-    return user.id
+    return { uid: user.id, rol: detectedRol }
   }
 
-  const cargarNotificaciones = async () => {
-    const [{ data: ords }, { data: invs }] = await Promise.all([
+  const cargarNotificaciones = async (rolActual?: string) => {
+    const effectiveRol = rolActual || rol
+    const includeInventory = effectiveRol === 'admin' || effectiveRol === 'jefe'
+
+    const [{ data: ords }, invRes] = await Promise.all([
       supabase
         .from('ordenes_trabajo')
         .select('id, placa, cliente_nombre, estado, total_calculado')
@@ -170,13 +186,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         .in('estado', ['listo', 'revision'])
         .order('created_at', { ascending: false })
         .limit(8),
-      supabase
-        .from('inventario')
-        .select('id, nombre_pieza, cantidad_stock')
-        .lte('cantidad_stock', 5)
-        .order('cantidad_stock', { ascending: true })
-        .limit(6)
+      includeInventory
+        ? supabase
+            .from('inventario')
+            .select('id, nombre_pieza, cantidad_stock')
+            .lte('cantidad_stock', 5)
+            .order('cantidad_stock', { ascending: true })
+            .limit(6)
+        : Promise.resolve({ data: null })
     ])
+
+    const invs = invRes.data
 
     const items: NotificacionItem[] = []
 
@@ -245,6 +265,44 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const handleLogout = async () => {
     await supabase.auth.signOut()
     router.push('/login')
+  }
+
+  const handleEditarMiNombre = async () => {
+    const { value: nuevoNombre } = await Swal.fire({
+      title: 'Mi Nombre de Operador',
+      text: 'Este es el nombre que se registrará en Auditoría cuando atiendas un vehículo o realices una venta en POS.',
+      input: 'text',
+      inputValue: userDisplayName,
+      inputPlaceholder: 'Ej: Ricardo Montecinos',
+      showCancelButton: true,
+      confirmButtonText: 'Guardar Nombre',
+      cancelButtonText: 'Cancelar',
+      inputValidator: value => {
+        const limpio = sanitizePersonName(value || '')
+        const check = validatePersonName(limpio, 'Tu nombre')
+        if (!check.valid) return check.error
+      }
+    })
+
+    if (nuevoNombre) {
+      const limpio = sanitizePersonName(nuevoNombre).trim()
+      const { error } = await supabase.rpc('actualizar_mi_nombre_perfil', {
+        p_nombre_completo: limpio
+      })
+      if (error) {
+        Swal.fire('Error', error.message, 'error')
+      } else {
+        setUserDisplayName(limpio)
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: `Nombre actualizado a «${limpio}»`,
+          showConfirmButton: false,
+          timer: 2200
+        })
+      }
+    }
   }
 
   const isPathActive = (path: string) => {
@@ -383,10 +441,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           <nav className="flex-1 space-y-1 overflow-y-auto pr-1">
-            <Link href="/admin" className={getLinkClass('/admin')}>
-              <span className="material-symbols-outlined mr-3">dashboard</span>
-              <span className="text-sm font-semibold">Panel Principal</span>
-            </Link>
+            {(rol === 'admin' || rol === 'jefe') && (
+              <Link href="/admin" className={getLinkClass('/admin')}>
+                <span className="material-symbols-outlined mr-3">dashboard</span>
+                <span className="text-sm font-semibold">Panel Principal</span>
+              </Link>
+            )}
 
             {rol === 'admin' && (
               <Link href="/admin/historico" className={getLinkClass('/admin/historico')}>
@@ -407,26 +467,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span className="text-sm font-semibold">Operaciones (Kanban)</span>
             </Link>
 
+            <Link href="/admin/tarifario" className={getLinkClass('/admin/tarifario')}>
+              <span className="material-symbols-outlined mr-3">fact_check</span>
+              <span className="text-sm font-semibold">
+                {rol === 'mecanico' ? 'Consultar Tarifario' : 'Tarifario Servicios'}
+              </span>
+            </Link>
+
             {(rol === 'admin' || rol === 'jefe') && (
-              <>
-                <Link href="/admin/tarifario" className={getLinkClass('/admin/tarifario')}>
-                  <span className="material-symbols-outlined mr-3">fact_check</span>
-                  <span className="text-sm font-semibold">Tarifario Servicios</span>
-                </Link>
-                <Link href="/admin/inventario" className={getLinkClass('/admin/inventario')}>
-                  <span className="material-symbols-outlined mr-3">inventory_2</span>
-                  <span className="text-sm font-semibold">Bóveda e Inventario</span>
-                </Link>
-                <Link href="/admin/ventas" className={getLinkClass('/admin/ventas')}>
-                  <span className="material-symbols-outlined mr-3">point_of_sale</span>
-                  <span className="text-sm font-semibold">Caja (POS)</span>
-                </Link>
-                <Link href="/admin/ventas-realizadas" className={getLinkClass('/admin/ventas-realizadas')}>
-                  <span className="material-symbols-outlined mr-3">receipt_long</span>
-                  <span className="text-sm font-semibold">Ventas Realizadas</span>
-                </Link>
-              </>
+              <Link href="/admin/inventario" className={getLinkClass('/admin/inventario')}>
+                <span className="material-symbols-outlined mr-3">inventory_2</span>
+                <span className="text-sm font-semibold">Bóveda e Inventario</span>
+              </Link>
             )}
+
+            <Link href="/admin/ventas" className={getLinkClass('/admin/ventas')}>
+              <span className="material-symbols-outlined mr-3">point_of_sale</span>
+              <span className="text-sm font-semibold">Caja (POS)</span>
+            </Link>
+
+            <Link href="/admin/ventas-realizadas" className={getLinkClass('/admin/ventas-realizadas')}>
+              <span className="material-symbols-outlined mr-3">receipt_long</span>
+              <span className="text-sm font-semibold">Ventas Realizadas</span>
+            </Link>
 
             {(rol === 'admin' || rol === 'jefe') && (
               <Link href="/admin/gastos" className={getLinkClass('/admin/gastos')}>
@@ -551,7 +614,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   type="button"
                   onClick={() => {
                     setNotifOpen(prev => !prev)
-                    cargarNotificaciones()
+                    cargarNotificaciones(rol)
                   }}
                   title="Centro de notificaciones operativas"
                   className="relative p-2 rounded-full hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors"
@@ -650,10 +713,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 )}
               </div>
 
-              <div className="flex items-center gap-2.5 sm:pl-4 sm:border-l border-outline-variant/30">
+              <button
+                type="button"
+                onClick={handleEditarMiNombre}
+                title="Clic para configurar tu nombre personal visible en Auditoría"
+                className="flex items-center gap-2.5 sm:pl-4 sm:border-l border-outline-variant/30 text-left hover:opacity-85 transition-opacity"
+              >
                 <div className="text-right hidden sm:block">
-                  <p className="text-sm font-bold text-on-surface leading-none max-w-[150px] truncate">
+                  <p className="text-sm font-bold text-on-surface leading-none max-w-[150px] truncate flex items-center justify-end gap-1">
                     {userDisplayName}
+                    <span className="material-symbols-outlined text-[13px] text-outline">edit</span>
                   </p>
                   <p className="text-[10px] text-on-surface-variant uppercase font-bold mt-1">
                     Rol: {getRolTexto(rol)}
@@ -662,17 +731,68 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <div className="w-9 h-9 rounded-full bg-primary text-on-primary font-black text-sm flex items-center justify-center ring-2 ring-surface-container-high uppercase shrink-0">
                   {userDisplayName.slice(0, 1)}
                 </div>
-              </div>
+              </button>
             </div>
           </header>
 
-          {/* Contenido Dinámico */}
+          {/* Contenido Dinámico con Control Estricto de Rutas por Rol */}
           <div
             className={`flex-1 min-w-0 ${
               subscriptionState?.status === 'warning' && rol !== 'admin' ? 'pt-28 sm:pt-32' : 'pt-20 sm:pt-24'
             }`}
           >
-            {children}
+            {rol === 'mecanico' && pathname === '/admin' ? (
+              <div className="p-16 flex justify-center">
+                <span className="material-symbols-outlined animate-spin text-4xl text-outline">sync</span>
+              </div>
+            ) : rol === 'mecanico' &&
+              !(
+                pathname === '/admin/ordenes' ||
+                pathname?.startsWith('/admin/ordenes/') ||
+                pathname === '/admin/ventas' ||
+                pathname === '/admin/ventas-realizadas' ||
+                pathname === '/admin/tarifario'
+              ) ? (
+              <div className="p-6 sm:p-16 text-center max-w-2xl mx-auto mt-6 sm:mt-10 bg-error/10 text-error rounded-3xl border border-error/20 space-y-4">
+                <span className="material-symbols-outlined text-5xl">lock</span>
+                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-widest">
+                  Acceso Restringido
+                </h2>
+                <p className="text-sm font-medium text-on-surface-variant">
+                  El perfil de Mecánico únicamente tiene habilitados los módulos de Recepción y Atención de Vehículos, Caja (POS), Verificación de Ventas Realizadas y Consulta del Tarifario Oficial.
+                </p>
+                <div className="pt-2">
+                  <Link
+                    href="/admin/ordenes"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-black uppercase tracking-wider shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-sm">handyman</span>
+                    Ir a Operaciones de Taller
+                  </Link>
+                </div>
+              </div>
+            ) : (pathname === '/admin/talleres' || pathname?.startsWith('/admin/talleres/')) && rol !== 'admin' ? (
+              <div className="p-6 sm:p-16 text-center max-w-2xl mx-auto mt-6 sm:mt-10 bg-error/10 text-error rounded-3xl border border-error/20 space-y-4">
+                <span className="material-symbols-outlined text-5xl">domain_disabled</span>
+                <h2 className="text-xl sm:text-2xl font-black uppercase tracking-widest">
+                  Acceso Restringido
+                </h2>
+                <p className="text-sm font-medium text-on-surface-variant">
+                  El módulo de administración de talleres y franquicias es exclusivo del Super Administrador.
+                </p>
+                <div className="pt-2">
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-black uppercase tracking-wider shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-sm">arrow_back</span>
+                    Volver al Panel Principal
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              children
+            )}
           </div>
 
           {/* Pie de Página en Español con Botones Funcionales */}

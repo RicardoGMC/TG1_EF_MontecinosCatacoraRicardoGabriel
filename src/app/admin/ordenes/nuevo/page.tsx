@@ -191,7 +191,7 @@ export default function CheckinVehiculoPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full">
       <div className="mb-6 sm:mb-8">
-        <Link href="/admin" className="text-sm font-bold text-on-surface-variant flex items-center gap-1 hover:text-primary mb-4 transition-colors">
+        <Link href={rol === 'mecanico' ? '/admin/ordenes' : '/admin'} className="text-sm font-bold text-on-surface-variant flex items-center gap-1 hover:text-primary mb-4 transition-colors">
           <span className="material-symbols-outlined text-sm">arrow_back</span> Cancelar Recepción
         </Link>
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">

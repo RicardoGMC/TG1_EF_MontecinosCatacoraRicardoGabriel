@@ -466,15 +466,15 @@ export default function DetalleOrdenPage({ params }: { params: Promise<{ id: str
                     Marca con un check los trabajos realizados. En servicios por punto se sumará cada punto revisado.
                   </p>
                 </div>
-                {(miRol === 'admin' || miRol === 'jefe') && (
-                  <Link
-                    href="/admin/tarifario"
-                    className="text-xs font-black text-primary hover:underline flex items-center gap-1 shrink-0"
-                  >
-                    <span className="material-symbols-outlined text-sm">settings</span>
-                    Editar Tarifario
-                  </Link>
-                )}
+                <Link
+                  href="/admin/tarifario"
+                  className="text-xs font-black text-primary hover:underline flex items-center gap-1 shrink-0"
+                >
+                  <span className="material-symbols-outlined text-sm">
+                    {miRol === 'admin' || miRol === 'jefe' ? 'settings' : 'visibility'}
+                  </span>
+                  {miRol === 'admin' || miRol === 'jefe' ? 'Editar Tarifario' : 'Consultar Tarifario'}
+                </Link>
               </div>
 
               {tarifario.length === 0 ? (

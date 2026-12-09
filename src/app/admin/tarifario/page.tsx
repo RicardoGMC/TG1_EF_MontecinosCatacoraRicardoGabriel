@@ -85,6 +85,9 @@ export default function TarifarioServiciosPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [busquedaTarifa, setBusquedaTarifa] = useState('')
+
+  const canEditTarifario = rol === 'admin' || rol === 'jefe'
 
   const [form, setForm] = useState({
     categoria: '',
@@ -312,18 +315,18 @@ export default function TarifarioServiciosPage() {
     }
   }
 
-  if (rol && rol !== 'admin' && rol !== 'jefe') {
+  const serviciosFiltrados = servicios.filter(s => {
+    const term = busquedaTarifa.trim().toLowerCase()
+    if (!term) return true
     return (
-      <div className="p-16 text-center max-w-2xl mx-auto mt-10 bg-error/10 text-error rounded-3xl border border-error/20">
-        <span className="material-symbols-outlined text-5xl mb-4">gavel</span>
-        <h2 className="text-2xl font-black uppercase tracking-widest">Acceso Restringido</h2>
-        <p className="font-medium mt-2">Solo el Jefe de Taller o el Super Administrador pueden configurar el Tarifario Oficial de Servicios.</p>
-      </div>
+      s.nombre_servicio.toLowerCase().includes(term) ||
+      s.categoria.toLowerCase().includes(term) ||
+      s.puntos_sugeridos.some(pt => pt.toLowerCase().includes(term))
     )
-  }
+  })
 
   // Agrupar servicios por categoría
-  const categoriasConServicios = Array.from(new Set(servicios.map(s => s.categoria)))
+  const categoriasConServicios = Array.from(new Set(serviciosFiltrados.map(s => s.categoria)))
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6 sm:space-y-8">
@@ -331,50 +334,59 @@ export default function TarifarioServiciosPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest mb-2">
-            <span className="material-symbols-outlined text-xs">price_check</span>
-            Catálogo Estandarizado de Mano de Obra
+            <span className="material-symbols-outlined text-xs">
+              {canEditTarifario ? 'price_check' : 'visibility'}
+            </span>
+            {canEditTarifario
+              ? 'Catálogo Estandarizado de Mano de Obra'
+              : 'Modo Consulta para Atención al Cliente (Solo Lectura)'}
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
             <span className="material-symbols-outlined text-2xl sm:text-4xl text-primary">fact_check</span>
             Tarifario Oficial de Servicios
           </h1>
           <p className="text-sm sm:text-base text-on-surface-variant font-medium">
-            Define los precios fijos o por puntos revisados que se marcarán con check en las órdenes de reparación.
+            {canEditTarifario
+              ? 'Define los precios fijos o por puntos revisados que se marcarán con check en las órdenes de reparación.'
+              : 'Consulta los precios oficiales de mano de obra y servicios por punto de tu sucursal para informar a los clientes.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 w-full md:w-auto">
-          {rol === 'admin' && talleres.length > 0 && (
-            <div className="w-full sm:w-auto">
-              <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant block mb-1">
-                Taller / Sucursal
-              </label>
-              <select
-                value={tallerId}
-                onChange={e => setTallerId(e.target.value)}
-                className="w-full sm:w-auto px-3 py-2.5 bg-surface-container-low border border-outline-variant/30 rounded-xl text-sm font-bold text-primary outline-none"
-              >
-                {talleres.map(t => (
-                  <option key={t.id} value={t.id}>{t.nombre}</option>
-                ))}
-              </select>
-            </div>
-          )}
+        {canEditTarifario && (
+          <div className="flex flex-wrap items-end gap-3 w-full md:w-auto">
+            {rol === 'admin' && talleres.length > 0 && (
+              <div className="w-full sm:w-auto">
+                <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant block mb-1">
+                  Taller / Sucursal
+                </label>
+                <select
+                  value={tallerId}
+                  onChange={e => setTallerId(e.target.value)}
+                  className="w-full sm:w-auto px-3 py-2.5 bg-surface-container-low border border-outline-variant/30 rounded-xl text-sm font-bold text-primary outline-none"
+                >
+                  {talleres.map(t => (
+                    <option key={t.id} value={t.id}>{t.nombre}</option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-          <button
-            type="button"
-            disabled={saving || !tallerId}
-            onClick={handleCargarPlantilla}
-            className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
-          >
-            <span className="material-symbols-outlined text-sm">auto_awesome</span>
-            Cargar Tarifario Base
-          </button>
-        </div>
+            <button
+              type="button"
+              disabled={saving || !tallerId}
+              onClick={handleCargarPlantilla}
+              className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-sm">auto_awesome</span>
+              Cargar Tarifario Base
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">
-        {/* Formulario Lateral (Validación Secuencial en Tiempo Real) */}
+        {/* Formulario Lateral (Exclusivo Administrador y Jefe de Taller) */}
+        {canEditTarifario && (
         <div className="xl:col-span-4">
           <form
             onSubmit={handleSubmit}
@@ -615,9 +627,32 @@ export default function TarifarioServiciosPage() {
             </button>
           </form>
         </div>
+        )}
 
         {/* Vista Tipo Hoja Oficial de Tarifario */}
-        <div className="xl:col-span-8 space-y-6">
+        <div className={`${canEditTarifario ? 'xl:col-span-8' : 'xl:col-span-12'} space-y-6`}>
+          {servicios.length > 0 && (
+            <div className="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/15 shadow-sm flex items-center gap-3">
+              <span className="material-symbols-outlined text-outline">search</span>
+              <input
+                type="text"
+                value={busquedaTarifa}
+                onChange={e => setBusquedaTarifa(sanitizeGeneralText(e.target.value, 60))}
+                placeholder="Buscar servicio, paquete o categoría para consultar precio..."
+                className="w-full bg-transparent outline-none text-sm font-bold text-on-surface placeholder:text-outline"
+              />
+              {busquedaTarifa && (
+                <button
+                  type="button"
+                  onClick={() => setBusquedaTarifa('')}
+                  className="text-outline hover:text-on-surface"
+                >
+                  <span className="material-symbols-outlined text-base">close</span>
+                </button>
+              )}
+            </div>
+          )}
+
           {loading ? (
             <div className="p-16 flex justify-center">
               <span className="material-symbols-outlined animate-spin text-4xl text-outline">sync</span>
@@ -627,13 +662,25 @@ export default function TarifarioServiciosPage() {
               <span className="material-symbols-outlined text-5xl text-outline">receipt_long</span>
               <h3 className="text-xl font-black text-on-surface">Este taller aún no tiene servicios en su Tarifario</h3>
               <p className="text-sm text-on-surface-variant max-w-md mx-auto">
-                Crea tus servicios de mano de obra en el panel izquierdo o usa el botón <b>&quot;Cargar Tarifario Base&quot;</b> arriba a la derecha para empezar con una plantilla completa.
+                {canEditTarifario ? (
+                  <>
+                    Crea tus servicios de mano de obra en el panel izquierdo o usa el botón <b>&quot;Cargar Tarifario Base&quot;</b> arriba a la derecha para empezar con una plantilla completa.
+                  </>
+                ) : (
+                  'Solicita al Jefe de Taller o al Administrador registrar el catálogo oficial de precios de mano de obra.'
+                )}
+              </p>
+            </div>
+          ) : categoriasConServicios.length === 0 ? (
+            <div className="bg-surface-container-lowest p-10 rounded-2xl border border-outline-variant/20 text-center">
+              <p className="text-sm font-bold text-outline">
+                No se encontraron servicios que coincidan con «{busquedaTarifa}».
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6">
               {categoriasConServicios.map(cat => {
-                const items = servicios.filter(s => s.categoria === cat)
+                const items = serviciosFiltrados.filter(s => s.categoria === cat)
                 return (
                   <div
                     key={cat}
@@ -654,7 +701,9 @@ export default function TarifarioServiciosPage() {
                             <th className="px-4 sm:px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Servicio</th>
                             <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant whitespace-nowrap">Cobro</th>
                             <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right whitespace-nowrap">Precio</th>
-                            <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right whitespace-nowrap">Acciones</th>
+                            {canEditTarifario && (
+                              <th className="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right whitespace-nowrap">Acciones</th>
+                            )}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-outline-variant/10">
@@ -684,24 +733,26 @@ export default function TarifarioServiciosPage() {
                                 Bs. {Number(srv.precio).toFixed(2)}
                                 {srv.cobra_por_punto && <span className="text-[10px] text-blue-700 font-bold"> /pto</span>}
                               </td>
-                              <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() => handleEdit(srv)}
-                                  title="Editar servicio"
-                                  className="p-1.5 text-outline hover:text-primary transition-colors"
-                                >
-                                  <span className="material-symbols-outlined text-base">edit</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(srv.id)}
-                                  title="Eliminar servicio"
-                                  className="p-1.5 text-outline hover:text-error transition-colors ml-1"
-                                >
-                                  <span className="material-symbols-outlined text-base">delete</span>
-                                </button>
-                              </td>
+                              {canEditTarifario && (
+                                <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEdit(srv)}
+                                    title="Editar servicio"
+                                    className="p-1.5 text-outline hover:text-primary transition-colors"
+                                  >
+                                    <span className="material-symbols-outlined text-base">edit</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(srv.id)}
+                                    title="Eliminar servicio"
+                                    className="p-1.5 text-outline hover:text-error transition-colors ml-1"
+                                  >
+                                    <span className="material-symbols-outlined text-base">delete</span>
+                                  </button>
+                                </td>
+                              )}
                             </tr>
                           ))}
                         </tbody>

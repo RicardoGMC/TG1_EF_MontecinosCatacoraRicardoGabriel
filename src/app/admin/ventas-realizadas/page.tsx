@@ -204,42 +204,44 @@ export default function VentasRealizadasPOSPage() {
     })
   }
 
-  if (rol && rol !== 'admin' && rol !== 'jefe') {
-    return (
-      <div className="p-16 text-center max-w-xl mx-auto mt-10 bg-error/10 text-error rounded-3xl border border-error/20">
-        <span className="material-symbols-outlined text-5xl mb-3">lock</span>
-        <h2 className="text-xl font-black uppercase">Acceso Restringido</h2>
-        <p className="text-sm font-medium mt-1">
-          El registro de ventas de mostrador POS está reservado a Super Administradores y Jefes de Taller.
-        </p>
-      </div>
-    )
-  }
+  const esSoloConsultaMecanico = rol === 'mecanico'
+  const puedeGestionarYVerMargen = rol === 'admin' || rol === 'jefe'
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6 sm:space-y-8">
       {/* Encabezado */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
+          {esSoloConsultaMecanico && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200 text-slate-800 text-[10px] font-black uppercase tracking-widest mb-2">
+              <span className="material-symbols-outlined text-xs">visibility</span>
+              Solo Lectura — Verificación de Registro
+            </div>
+          )}
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tighter text-on-surface mb-1 flex items-center gap-2.5 sm:gap-3">
             <span className="material-symbols-outlined text-2xl sm:text-4xl text-primary">receipt_long</span>
             Ventas Realizadas (POS)
           </h1>
           <p className="text-sm sm:text-base text-on-surface-variant font-medium">
-            Registro exclusivo de Notas de Venta emitidas por ventanilla en la Caja POS.
+            {esSoloConsultaMecanico
+              ? 'Vista de consulta únicamente para verificar que las ventas realizadas en mostrador quedaron registradas.'
+              : 'Registro exclusivo de Notas de Venta emitidas por ventanilla en la Caja POS.'}
           </p>
         </div>
 
-        <Link
-          href="/admin/ventas"
-          className="w-full sm:w-auto justify-center px-4 py-2.5 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm hover:opacity-95 self-start md:self-auto"
-        >
-          <span className="material-symbols-outlined text-base">point_of_sale</span>
-          Ir a Caja (POS)
-        </Link>
+        {puedeGestionarYVerMargen && (
+          <Link
+            href="/admin/ventas"
+            className="w-full sm:w-auto justify-center px-4 py-2.5 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm hover:opacity-95 self-start md:self-auto"
+          >
+            <span className="material-symbols-outlined text-base">point_of_sale</span>
+            Ir a Caja (POS)
+          </Link>
+        )}
       </div>
 
-      {/* KPIs de Ventas POS */}
+      {/* KPIs Financieros de Ventas POS (Exclusivo Admin y Jefe de Taller) */}
+      {puedeGestionarYVerMargen && (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-surface-container-lowest p-5 rounded-2xl border-l-4 border-l-slate-700 border border-outline-variant/10 shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
@@ -281,6 +283,7 @@ export default function VentasRealizadasPOSPage() {
           <p className="text-xs text-emerald-700 font-semibold mt-1">Precio Venta − Costo Compra</p>
         </div>
       </div>
+      )}
 
       {/* Barra de Filtros */}
       <div
@@ -363,18 +366,26 @@ export default function VentasRealizadasPOSPage() {
                 <th className="px-4 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">
                   Total Cobrado
                 </th>
-                <th className="px-4 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">
-                  Ganancia
-                </th>
-                <th className="px-5 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">
-                  Recibo
-                </th>
+                {puedeGestionarYVerMargen ? (
+                  <>
+                    <th className="px-4 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">
+                      Ganancia
+                    </th>
+                    <th className="px-5 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">
+                      Recibo
+                    </th>
+                  </>
+                ) : (
+                  <th className="px-5 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">
+                    Estado
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
               {ventasFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center text-sm font-bold text-outline">
+                  <td colSpan={puedeGestionarYVerMargen ? 7 : 6} className="p-12 text-center text-sm font-bold text-outline">
                     No existen ventas de mostrador POS registradas para los filtros seleccionados.
                   </td>
                 </tr>
@@ -429,22 +440,33 @@ export default function VentasRealizadasPOSPage() {
                         Bs. {Number(v.total || 0).toFixed(2)}
                       </td>
 
-                      <td className="px-4 py-4 text-right font-mono font-black text-sm whitespace-nowrap">
-                        <span className={ganancia >= 0 ? 'text-emerald-700' : 'text-error'}>
-                          {ganancia >= 0 ? '+' : ''}Bs. {ganancia.toFixed(2)}
-                        </span>
-                      </td>
+                      {puedeGestionarYVerMargen ? (
+                        <>
+                          <td className="px-4 py-4 text-right font-mono font-black text-sm whitespace-nowrap">
+                            <span className={ganancia >= 0 ? 'text-emerald-700' : 'text-error'}>
+                              {ganancia >= 0 ? '+' : ''}Bs. {ganancia.toFixed(2)}
+                            </span>
+                          </td>
 
-                      <td className="px-5 py-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedNota(v)}
-                          className="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-primary hover:text-on-primary text-xs font-black transition-colors inline-flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[15px]">visibility</span>
-                          Nota
-                        </button>
-                      </td>
+                          <td className="px-5 py-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedNota(v)}
+                              className="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-primary hover:text-on-primary text-xs font-black transition-colors inline-flex items-center gap-1"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">visibility</span>
+                              Nota
+                            </button>
+                          </td>
+                        </>
+                      ) : (
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="material-symbols-outlined text-[13px]">check_circle</span>
+                            Registrada
+                          </span>
+                        </td>
+                      )}
                     </tr>
                   )
                 })
@@ -454,8 +476,8 @@ export default function VentasRealizadasPOSPage() {
         </div>
       )}
 
-      {/* MODAL DE COMPROBANTE / NOTA DE VENTA POS */}
-      {selectedNota && (
+      {/* MODAL DE COMPROBANTE / NOTA DE VENTA POS (Solo Admin y Jefe) */}
+      {puedeGestionarYVerMargen && selectedNota && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-5">
             <div className="flex items-start justify-between border-b border-dashed border-slate-300 pb-4">

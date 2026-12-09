@@ -51,6 +51,7 @@ export default function LoginPage() {
         return
       }
 
+      const destino = access?.rol === 'mecanico' ? '/admin/ordenes' : '/admin'
       Swal.fire({
         icon: 'success',
         title: '¡Bienvenido!',
@@ -58,7 +59,7 @@ export default function LoginPage() {
         timer: 1500,
         showConfirmButton: false
       }).then(() => {
-        router.push('/admin')
+        router.push(destino)
       })
     }
   }

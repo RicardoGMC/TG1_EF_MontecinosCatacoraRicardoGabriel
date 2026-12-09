@@ -673,7 +673,7 @@ export default function POSVentasPage() {
               </div>
             </div>
 
-            {cart.length > 0 && (
+            {(rol === 'admin' || rol === 'jefe') && cart.length > 0 && (
               <div className="flex justify-between items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
                 <span>Ganancia estimada en esta venta:</span>
                 <span className="font-mono font-black">+Bs. {gananciaCart.toFixed(2)}</span>
